@@ -78,6 +78,7 @@ input.mark:disabled{background:#e5e7eb}
 .tr9 .ca th{font-weight:400}.tr9 .ca td.cg{width:30%;text-align:center}
 .tr9 .tsig{display:flex;justify-content:space-between;margin-top:14px;font-style:italic;font-size:13px}
 .tr9 .tsig>div{width:33%;text-align:center}.tr9 .tsig .im{height:44px;display:flex;align-items:flex-end;justify-content:center}.tr9 .tsig img{max-height:42px;max-width:96px}
+.sigrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}.sigrow .sl{flex:1;min-width:220px;font-weight:600}.sigrow .sp{width:130px;height:50px;display:flex;align-items:center;justify-content:center;border:1px dashed var(--line);border-radius:6px;background:#fff}.sigrow .sp img{max-width:120px;max-height:44px}.sigrow input[type=file]{width:230px;padding:5px}
 .tr9 .tdate{display:flex;justify-content:space-between;margin-top:10px;font-style:italic;font-size:13px}
 </style></head><body>
 
@@ -140,6 +141,11 @@ input.mark:disabled{background:#e5e7eb}
 <div class="row"><div><label>শ্রেণি</label><select id="fClass"></select></div><div><label>পরীক্ষা</label><select id="fExam"></select></div>
 <div style="display:flex;align-items:flex-end"><button class="btn" onclick="loadFull()">লোড</button></div></div>
 <div id="fullMsg" class="msg"></div><div id="fullArea"></div><hr style="margin:24px 0;border:0;border-top:1px solid var(--line)">
+<b>✍️ স্বাক্ষর আপলোড</b>
+<p class="muted">যে শ্রেণিতে স্বাক্ষর দেবেন, শুধু সেই শ্রেণির সব মার্কশিটে শ্রেণিশিক্ষকের স্বাক্ষর হিসেবে বসবে। প্রধান শিক্ষকের স্বাক্ষর সব শ্রেণির মার্কশিটে বসবে। ছবি (PNG/JPG) বেছে নিলেই নিজে ছোট হয়ে সংরক্ষণ হবে; সাদা/স্বচ্ছ ব্যাকগ্রাউন্ডের ছবি ভালো দেখায়।</p>
+<div class="row" style="margin-bottom:10px"><div><label>ফল প্রকাশের তারিখ (সব শ্রেণির সব মার্কশিটে বসবে)</label><input type="date" id="pubDate"></div>
+<div style="display:flex;align-items:flex-end;gap:8px"><button class="btn" onclick="savePubDate()">তারিখ সংরক্ষণ</button><button class="btn ghost" onclick="clearPubDate()">তারিখ মুছুন (আজকের তারিখ)</button></div></div>
+<div id="sigMsg" class="msg"></div><div id="sigArea"></div><hr style="margin:24px 0;border:0;border-top:1px solid var(--line)">
 <b>📥 এক্সেল থেকে শিক্ষক আপলোড</b>
 <p class="muted">কলাম: Name | Class | Subject | Username | Password। Class-এ একাধিক হলে কমা দিয়ে লিখুন (যেমন 9,10); সব শ্রেণি হলে ফাঁকা রাখুন। আগে থেকে থাকা ইউজারনেম বাদ পড়বে।</p>
 <div class="row"><div><input type="file" id="tFile" accept=".xlsx,.xls,.csv"></div>
@@ -154,7 +160,7 @@ input.mark:disabled{background:#e5e7eb}
 <div id="teacherMsg" class="msg"></div><div id="teacherList" style="margin-top:10px"></div></div>
 </div></div>
 
-<footer class="main-footer no-print">© 2026 হেসাখাল বাজার হাই-স্কুল। সর্বস্বত্ব সংরক্ষিত। | Powered by ManHaIT | সংস্করণ v3.2 </footer>
+<footer class="main-footer no-print">© 2026 হেসাখাল বাজার হাই-স্কুল। সর্বস্বত্ব সংরক্ষিত। | Powered by ManHaIT | সংস্করণ v3.4 (স্বাক্ষর আপলোড + ফল প্রকাশের তারিখ)</footer>
 
 <script type="module">
 import {firebaseConfig} from './firebase-config.js';
@@ -237,7 +243,7 @@ function build(k,e,x,fulls,max){const r=compute(k,x.v||{},fulls,x.roll);r.subjec
  return{...r,roll:x.roll,name:x.name,klass:k,group:+k>=9?(grpBn[grpRoll(x.roll)]||''):'',groupEn:+k>=9?grpRoll(x.roll):'',examKey:e,examLabel:EXAMS.find(z=>z.key===e).label}}
 async function getResult(k,e,roll){roll=String(roll).trim().toUpperCase();const s=await getDoc(doc(db,'marks',k+'_'+e+'_'+roll));
  if(!s.exists())throw new Error('রোল "'+roll+'" খুঁজে পাওয়া যায়নি।');
- const [f,st]=await Promise.all([loadFulls(k,e),getDoc(doc(db,'stats',k+'_'+e))]);return build(k,e,s.data(),f,(st.data()||{}).max||{})}
+ const [f,st]=await Promise.all([loadFulls(k,e),getDoc(doc(db,'stats',k+'_'+e)),loadSigs()]);return build(k,e,s.data(),f,(st.data()||{}).max||{})}
 async function updateStats(k,e){const f=await loadFulls(k,e),snap=await marksQ(k,e),max={};
  snap.forEach(d=>{const x=d.data();compute(k,x.v||{},f,x.roll).subjects.forEach(s=>{if(max[s.subject]===undefined||s.obtained>max[s.subject])max[s.subject]=s.obtained})});
  await setDoc(doc(db,'stats',k+'_'+e),{max})}
@@ -270,7 +276,7 @@ function startApp(){
  ['mExam','rExam','meExam','bpExam','fExam'].forEach(x=>fill(x,EXAMS,'key','label'));
  if(!isAdmin()&&USER.klass){const ks=String(USER.klass).split(/[,\s]+/).map(Number).filter(n=>CLASSES.includes(n));if(ks.length){fill('mClass',ks);['rClass','meClass'].forEach(x=>$(x).value=ks[0])}}
  onMeClass();selectTab('tabMarks',tc.children[0]);showScreen('screenApp')}
-function selectTab(id,el){if(id==='tabSetup')loadTeachers();document.querySelectorAll('.tabpane').forEach(t=>t.classList.add('hidden'));$(id).classList.remove('hidden');
+function selectTab(id,el){if(id==='tabSetup'){loadTeachers();renderSigs()}document.querySelectorAll('.tabpane').forEach(t=>t.classList.add('hidden'));$(id).classList.remove('hidden');
  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));if(el)el.classList.add('active')}
 
 /* ===== নম্বর এন্ট্রি (পূর্ণমানের বেশি হলে লাল + অ্যালার্ট) ===== */
@@ -308,12 +314,36 @@ async function saveGrid(){
  msg('marksMsg','সংরক্ষণ করা হচ্ছে...','ok');
  try{await commit(ops);await updateStats(k,e);msg('marksMsg',ops.length+' জন শিক্ষার্থীর নম্বর সংরক্ষণ হয়েছে।','ok')}catch(err){msg('marksMsg',err.message,'err')}}
 
+/* ===== স্বাক্ষর: শ্রেণিভিত্তিক শ্রেণিশিক্ষক (c6..c10) + প্রধান শিক্ষক (hm) — Firestore: fullmarks/signatures ===== */
+let SIGS={};
+async function loadSigs(){try{SIGS=(await getDoc(doc(db,'fullmarks','signatures'))).data()||{}}catch(e){SIGS={}}return SIGS}
+const sigImg=src=>src?`<img src="${src}" alt="">`:'';
+const tSign=k=>SIGS['c'+k]||'',hSign=()=>SIGS.hm||SCHOOL.hmSign;     // শ্রেণিশিক্ষকের স্বাক্ষর আপলোড না থাকলে ফাঁকা; প্রধান শিক্ষকের না থাকলে আগের স্বাক্ষর
+const BNC={6:'৬ষ্ঠ',7:'৭ম',8:'৮ম',9:'৯ম',10:'১০ম'};
+// ফল প্রকাশের তারিখ (yyyy-mm-dd) — একই fullmarks/signatures ডকুমেন্টে থাকে; ফাঁকা হলে প্রিন্টের দিনের তারিখ
+const pubDt=()=>{const d=SIGS.publishDate?new Date(SIGS.publishDate+'T00:00:00'):new Date();return isNaN(d)?new Date():d};
+async function savePubDate(){const v=$('pubDate').value;
+ try{await setDoc(doc(db,'fullmarks','signatures'),{publishDate:v},{merge:true});SIGS.publishDate=v;
+  msg('sigMsg',v?'প্রকাশের তারিখ সংরক্ষিত — সব শ্রেণির সব মার্কশিটে এই তারিখ বসবে।':'তারিখ মুছে ফেলা হয়েছে — এখন প্রিন্টের দিনের তারিখ বসবে।','ok')}catch(e){msg('sigMsg','সংরক্ষণ ব্যর্থ: '+e.message,'err')}}
+function clearPubDate(){$('pubDate').value='';savePubDate()}
+function shrink(file,maxW=320,maxH=140){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=()=>rej(new Error('ফাইল পড়া যায়নি'));
+ fr.onload=()=>{const im=new Image();im.onerror=()=>rej(new Error('ছবি খোলা যায়নি'));
+  im.onload=()=>{const r=Math.min(1,maxW/im.width,maxH/im.height),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*r));c.height=Math.max(1,Math.round(im.height*r));c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/png'))};
+  im.src=fr.result};fr.readAsDataURL(file)})}
+async function renderSigs(){await loadSigs();$('pubDate').value=SIGS.publishDate||'';
+ const rows=CLASSES.map(k=>['c'+k,'শ্রেণি '+BNC[k]+' — শ্রেণিশিক্ষকের স্বাক্ষর']).concat([['hm','প্রধান শিক্ষকের স্বাক্ষর (সব শ্রেণির মার্কশিটে) — আপলোড না করলে আগেরটিই থাকবে']]);
+ $('sigArea').innerHTML=rows.map(([key,label])=>{const cur=key==='hm'?hSign():SIGS[key];
+  return `<div class="sigrow"><div class="sl">${label}</div><div class="sp">${cur?`<img src="${cur}" alt="">`:'<span class="muted">নেই</span>'}</div><div><input type="file" accept="image/*" onchange="uploadSig('${key}',this)"></div><div><button class="btn ghost sm" onclick="clearSig('${key}')">মুছুন</button></div></div>`}).join('')}
+async function uploadSig(key,inp){const f=inp.files[0];if(!f)return;msg('sigMsg','আপলোড হচ্ছে...','ok');
+ try{const d=await shrink(f);await setDoc(doc(db,'fullmarks','signatures'),{[key]:d},{merge:true});msg('sigMsg','স্বাক্ষর সংরক্ষিত হয়েছে।','ok');renderSigs()}catch(e){msg('sigMsg','আপলোড ব্যর্থ: '+e.message,'err')}}
+async function clearSig(key){if(!confirm('এই স্বাক্ষরটি মুছে ফেলবেন?'))return;
+ try{await setDoc(doc(db,'fullmarks','signatures'),{[key]:''},{merge:true});msg('sigMsg','মুছে ফেলা হয়েছে।','ok');renderSigs()}catch(e){msg('sigMsg',e.message,'err')}}
+
 /* ===== নবম শ্রেণির মার্কশিট (PDF-স্টাইল ট্রান্সক্রিপ্ট) ===== */
 const TRANSCRIPT_CLASSES=[9,10];         // নবম ও দশম — দুই শ্রেণির মার্কশিট একই PDF-স্টাইল
 const TS={nameLine:'HESHAKHAL BAZAR HIGH SCHOOL NANGALKOT,CUMILLA',country:'BANGLADESH',
  exam:{HalfYearly:'HALF YEARLY EXAMINATION',Annual:'ANNUAL EXAMINATION'},   // শিরোনামের শেষে সাল নিজে বসে
  hmPhone:'01714733355',
- publishDate:'',                          // ফাঁকা = প্রিন্টের দিনের তারিখ; ঠিক করতে চাইলে যেমন 'Monday, November 16, 2026'
  assess:[['Physical Education, Health & Sports',''],['Career Education','']]};   // গ্রেড বসাতে চাইলে দ্বিতীয় ঘরে 'A+' ইত্যাদি লিখুন
 const EN_NAME={'বাংলা':['Bangla-I','Bangla-II'],'ইংরেজি':['English-I','English-II'],'গণিত':'Mathematics',
  'বাংলাদেশ ও বিশ্বপরিচয়':'G.Science/B.G. Studies','বিজ্ঞান':'G.Science/B.G. Studies','ইসলাম ও নৈতিক শিক্ষা/হিন্ধু ধর্ম':'Islam and Moral Education',
@@ -340,7 +370,7 @@ function sheet9(res){
  if(opt)optRows=`<tr><td class="sn ob" colspan="6">Optional Subject</td><td class="g2">GP above 2</td><td class="nb"></td><td class="nb"></td></tr>`+
   `<tr><td class="sn">${esc(enOf(opt.subject))}</td>${tcells(tslots(opt.comps||[]))}<td${opt.totalBad?' class="bad"':''}>${opt.obtained}</td><td>${opt.letter}</td><td class="g2v">${Math.max(opt.gp-2,0)}</td><td class="nb"></td><td class="nb"></td></tr>`;
  const yr=new Date().getFullYear(),title=(TS.exam[res.examKey]||'EXAMINATION')+'-'+yr;
- const dt=TS.publishDate||new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+ const dt=pubDt().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
  return `<div class="t9wrap"><div class="tr9"><div class="wm" style="background-image:url('${SCHOOL.logo}')"></div>
 <div class="hd"><div class="t1">${esc(TS.nameLine)}</div><div class="t1">${TS.country}</div><div class="t3">${esc(title)}</div><img class="tlogo" src="${SCHOOL.logo}" alt=""></div>
 <div class="tinfo"><div class="tl">
@@ -352,7 +382,7 @@ function sheet9(res){
 <tbody>${out.map(r=>`<tr>${r}</tr>`).join('')}${optRows}</tbody></table>
 <table class="tfa"><tr><td>TOTAL FAIL/ABSENT</td><td class="n">${res.failCount}</td></tr></table>
 <table class="ca"><thead><tr><th colspan="2">Continuous Assessment</th></tr></thead><tbody>${TS.assess.map(a=>`<tr><td>${esc(a[0])}</td><td class="cg">${esc(a[1])}</td></tr>`).join('')}</tbody></table>
-<div class="tsig"><div><div class="im"></div>Signature of guardian</div><div><div class="im"><img src="${SCHOOL.teacherSign}" alt=""></div>Signature of Class Teacher</div><div><div class="im"><img src="${SCHOOL.hmSign}" alt=""></div>Signature of Headmaster</div></div>
+<div class="tsig"><div><div class="im"></div>Signature of guardian</div><div><div class="im">${sigImg(tSign(res.klass))}</div>Signature of Class Teacher</div><div><div class="im">${sigImg(hSign())}</div>Signature of Headmaster</div></div>
 <div class="tdate"><span>Date of Publication of Result : ${esc(dt)}</span><span>Head master-${esc(TS.hmPhone)}</span></div>
 </div><div class="center no-print" style="margin:12px 0"><button class="btn" onclick="window.print()">প্রিন্ট / PDF</button></div></div>`}
 
@@ -365,7 +395,7 @@ function sheetClassic(res){
  res.subjects.forEach(s=>{const rs=(s.failed&&!s.optional&&s.failReasons.length)?`<br><small class="g-fail">${esc(s.failReasons.join('; '))}</small>`:'';
   h+=`<tr><td class="name">${esc(s.subject)}${s.optional?' <span class="muted">(৪র্থ বিষয়)</span>':''}${rs}</td><td>${s.obtained}</td><td>${s.full}</td><td>${s.percent}%</td><td class="muted">${s.classMax}</td><td class="${s.failed?'g-fail':'g-pass'}"><b>${s.letter}</b></td><td>${s.gp.toFixed(2)}</td></tr>`});
  h+=`</tbody></table><div class="summary"><div class="box"><span>মোট নম্বর</span><b>${res.totalObtained}</b></div><div class="box"><span>GPA</span><b>${res.gpa.toFixed(2)}</b></div><div class="box"><span>গ্রেড</span><b>${res.letter}</b></div><div class="box"><span>ফলাফল</span><b><span class="pill ${res.passed?'pass':'fail'}">${res.passed?'উত্তীর্ণ':'অনুত্তীর্ণ'}</span></b></div></div>`;
- h+=`<div class="sig-row"><span><b style="display:block;margin-bottom:5px">${new Date().toLocaleDateString('bn-BD')}</b>তারিখ</span><span><img src="${SCHOOL.teacherSign}" alt="">শ্রেণি শিক্ষকের স্বাক্ষর</span><span><img src="${SCHOOL.hmSign}" alt="">প্রধান শিক্ষকের স্বাক্ষর</span></div>`;
+ h+=`<div class="sig-row"><span><b style="display:block;margin-bottom:5px">${pubDt().toLocaleDateString('bn-BD')}</b>তারিখ</span><span>${sigImg(tSign(res.klass))}শ্রেণি শিক্ষকের স্বাক্ষর</span><span>${sigImg(hSign())}প্রধান শিক্ষকের স্বাক্ষর</span></div>`;
  h+=`<div class="sheet-foot">© 2026 ${esc(SCHOOL.name)} | Powered by ManHaIT</div></div><div class="center no-print" style="margin:14px 0"><button class="btn" onclick="window.print()">প্রিন্ট / PDF</button></div></div>`;return h}
 async function loadResult(){const roll=$('rRoll').value.trim();if(!roll)return msg('resultMsg','রোল দিন।','err');
  $('resultArea').innerHTML='<div class="loader">লোড হচ্ছে...</div>';msg('resultMsg','');
@@ -374,7 +404,7 @@ async function lookupPublic(){const roll=$('pubRoll').value.trim();if(!roll)retu
  $('pubResult').innerHTML='<div class="loader">লোড হচ্ছে...</div>';msg('pubMsg','');
  try{$('pubResult').innerHTML=sheet(await getResult($('pubClass').value,$('pubExam').value,roll))}catch(e){$('pubResult').innerHTML='';msg('pubMsg',e.message,'err')}}
 async function loadBulk(){const k=$('bpClass').value,e=$('bpExam').value;$('bulkArea').innerHTML='<div class="loader">তৈরি হচ্ছে...</div>';$('bpPrint').style.display='none';
- try{const [f,st,ms]=await Promise.all([loadFulls(k,e),getDoc(doc(db,'stats',k+'_'+e)),marksQ(k,e)]),max=(st.data()||{}).max||{},l=[];
+ try{const [f,st,ms]=await Promise.all([loadFulls(k,e),getDoc(doc(db,'stats',k+'_'+e)),marksQ(k,e),loadSigs()]),max=(st.data()||{}).max||{},l=[];
   ms.forEach(d=>l.push(build(k,e,d.data(),f,max)));l.sort((a,b)=>a.roll.localeCompare(b.roll,undefined,{numeric:true}));
   if(!l.length)return $('bulkArea').innerHTML='<p class="muted">কোনো ডেটা নেই।</p>';
   $('bulkArea').innerHTML=l.map(r=>sheet(r)).join('');$('bpPrint').style.display='inline-flex';msg('bulkMsg',l.length+' জনের মার্কশিট লোড হয়েছে।','ok')
@@ -468,5 +498,5 @@ async function uploadTeachers(){const f=$('tFile').files[0];if(!f)return msg('te
 function downloadTeacherTemplate(){const ws=XLSX.utils.aoa_to_sheet([['Name','Class','Subject','Username','Password'],['মো: মায়েন উদ্দিন','9,10','গণিত','mayen','mayen123'],['শাহ আলম','6','গণিত','shahalam','shah123']]);
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Teachers');XLSX.writeFile(wb,'teachers_template.xlsx')}
 
-Object.assign(window,{doLogin,logout,showScreen,loadGrid,saveGrid,loadResult,lookupPublic,loadBulk,loadMerit,onMeClass,openSheet,loadStudents,addStudent,uploadStudents,downloadTemplate,loadFull,saveFull,openTeacherForm,closeTeacherForm,saveTeacherForm,deleteTeacher,uploadTeachers,downloadTeacherTemplate});
+Object.assign(window,{savePubDate,clearPubDate,doLogin,logout,showScreen,loadGrid,saveGrid,loadResult,lookupPublic,loadBulk,loadMerit,onMeClass,openSheet,loadStudents,addStudent,uploadStudents,downloadTemplate,loadFull,saveFull,openTeacherForm,closeTeacherForm,saveTeacherForm,deleteTeacher,uploadTeachers,downloadTeacherTemplate,uploadSig,clearSig});
 </script></body></html>
