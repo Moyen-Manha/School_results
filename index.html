@@ -129,7 +129,18 @@ input.mark:disabled{background:#e5e7eb}
 <div class="card" style="background:#f8fafc"><b>নতুন শিক্ষার্থী (একজন)</b><div class="row">
 <div><label>রোল</label><input id="stRoll"></div><div><label>নাম</label><input id="stName"></div><div><label>সেকশন</label><input id="stSec"></div>
 <div style="display:flex;align-items:flex-end"><button class="btn" onclick="addStudent()">যোগ করুন</button></div></div></div>
+<div id="stEditForm" class="card hidden" style="background:#fffbeb;border-color:#f59e0b"><b>✏️ শিক্ষার্থীর তথ্য সম্পাদনা <span class="muted" id="stEditInfo"></span></b><div class="row">
+<div><label>রোল</label><input id="eRoll"></div><div><label>নাম</label><input id="eName"></div><div><label>সেকশন</label><input id="eSec"></div></div>
+<p class="muted">রোল বদলালে এই শিক্ষার্থীর আগের নম্বরও নতুন রোলে সরে যাবে। শ্রেণি বদলানো যায় না (মুছে নতুন শ্রেণিতে যোগ করুন)।</p>
+<div style="margin-top:8px;display:flex;gap:8px"><button class="btn" onclick="saveStudentEdit()">সংরক্ষণ</button><button class="btn ghost" onclick="closeStudentEdit()">বাতিল</button></div></div>
 <div id="studentsMsg" class="msg"></div><div id="studentsArea"></div></div>
+
+<div id="tabPromo" class="tabpane card hidden">
+<b>🎓 প্রমোশন — বার্ষিক/নির্বাচনী পরীক্ষায় উত্তীর্ণদের পরবর্তী শ্রেণিতে</b>
+<p class="muted">বার্ষিক পরীক্ষায় উত্তীর্ণ শিক্ষার্থীরা পরবর্তী শ্রেণিতে যাবে। যারা আর বিদ্যালয়ে নেই তাদের টিক তুলে দিন, অথবা একজন একজন করে "🎓 প্রমোশন" চাপুন। প্রমোশনের পর শিক্ষার্থী পুরনো শ্রেণির তালিকা থেকে নতুন শ্রেণিতে সরে যায়; পুরনো শ্রেণির নম্বর ও মার্কশিট আগের মতোই থাকে। রোলের শুরুর শ্রেণি-সংখ্যা বদলে যায় (যেমন 6A01 → 7A01); ৮ম→৯ম-তে বিভাগ বেছে দিতে হবে (S/A/B রোল নিজে বসবে)। দশম শ্রেণিতে প্রমোশন নেই।</p>
+<div class="row no-print"><div><label>বর্তমান শ্রেণি</label><select id="pClass"></select></div>
+<div style="display:flex;align-items:flex-end"><button class="btn" onclick="loadPromo()">তালিকা লোড করুন</button></div></div>
+<div id="promoMsg" class="msg"></div><div id="promoArea"></div></div>
 
 <div id="tabBulk" class="tabpane card hidden">
 <div class="row no-print"><div><label>শ্রেণি</label><select id="bpClass"></select></div><div><label>পরীক্ষা</label><select id="bpExam"></select></div>
@@ -160,7 +171,7 @@ input.mark:disabled{background:#e5e7eb}
 <div id="teacherMsg" class="msg"></div><div id="teacherList" style="margin-top:10px"></div></div>
 </div></div>
 
-<footer class="main-footer no-print">© 2026 হেসাখাল বাজার হাই-স্কুল। সর্বস্বত্ব সংরক্ষিত। | Powered by ManHaIT | সংস্করণ v3.4</footer>
+<footer class="main-footer no-print">© 2026 হেসাখাল বাজার হাই-স্কুল। সর্বস্বত্ব সংরক্ষিত। | Powered by ManHaIT | সংস্করণ v3.6 (প্রমোশন)</footer>
 
 <script type="module">
 import {firebaseConfig} from './firebase-config.js';
@@ -269,10 +280,10 @@ async function logout(){await signOut(auth);USER=null;$('lp').value='';showScree
 function startApp(){
  $('whoami').textContent=USER.name+(isAdmin()?' (প্রধান শিক্ষক)':' — '+USER.subject);
  const tabs=[['tabMarks','নম্বর এন্ট্রি']];
- if(isAdmin())tabs.push(['tabResult','ফলাফল'],['tabMerit','মেধা তালিকা'],['tabStudents','শিক্ষার্থী'],['tabBulk','সকল মার্কশিট প্রিন্ট'],['tabSetup','সেটআপ']);
+ if(isAdmin())tabs.push(['tabResult','ফলাফল'],['tabMerit','মেধা তালিকা'],['tabStudents','শিক্ষার্থী'],['tabPromo','প্রমোশন'],['tabBulk','সকল মার্কশিট প্রিন্ট'],['tabSetup','সেটআপ']);
  const tc=$('tabs');tc.innerHTML='';
  tabs.forEach((t,i)=>{const d=document.createElement('div');d.className='tab'+(i?'':' active');d.textContent=t[1];d.onclick=()=>selectTab(t[0],d);tc.appendChild(d)});
- ['mClass','rClass','meClass','sClass','bpClass','fClass'].forEach(x=>fill(x,CLASSES));
+ ['mClass','rClass','meClass','sClass','bpClass','fClass'].forEach(x=>fill(x,CLASSES));fill('pClass',CLASSES.filter(c=>c<10));
  ['mExam','rExam','meExam','bpExam','fExam'].forEach(x=>fill(x,EXAMS,'key','label'));
  if(!isAdmin()&&USER.klass){const ks=String(USER.klass).split(/[,\s]+/).map(Number).filter(n=>CLASSES.includes(n));if(ks.length){fill('mClass',ks);['rClass','meClass'].forEach(x=>$(x).value=ks[0])}}
  onMeClass();selectTab('tabMarks',tc.children[0]);showScreen('screenApp')}
@@ -338,6 +349,71 @@ async function uploadSig(key,inp){const f=inp.files[0];if(!f)return;msg('sigMsg'
  try{const d=await shrink(f);await setDoc(doc(db,'fullmarks','signatures'),{[key]:d},{merge:true});msg('sigMsg','স্বাক্ষর সংরক্ষিত হয়েছে।','ok');renderSigs()}catch(e){msg('sigMsg','আপলোড ব্যর্থ: '+e.message,'err')}}
 async function clearSig(key){if(!confirm('এই স্বাক্ষরটি মুছে ফেলবেন?'))return;
  try{await setDoc(doc(db,'fullmarks','signatures'),{[key]:''},{merge:true});msg('sigMsg','মুছে ফেলা হয়েছে।','ok');renderSigs()}catch(e){msg('sigMsg',e.message,'err')}}
+
+/* ===== প্রমোশন: বার্ষিক পরীক্ষায় উত্তীর্ণদের পরবর্তী শ্রেণিতে ===== */
+let PROMO=null;
+const GLET={Science:'S',Arts:'A',Commerce:'B'},GOPT=[['Science','বিজ্ঞান'],['Arts','মানবিক'],['Commerce','ব্যবসায় শিক্ষা']];
+const parseRoll=(k,r)=>{r=String(r||'').trim().toUpperCase();const ks=String(k),m=r.startsWith(ks)&&r.slice(ks.length).match(/^([A-Z]*)(\d+)$/);return m?{L:m[1],n:+m[2],pre:ks+m[1]}:null};
+const pad2=n=>String(n).padStart(2,'0');
+// নতুন রোল ঠিক করা: ৬→৭, ৭→৮, ৯→১০ এ অক্ষর+সিরিয়াল ঠিক থাকে (6A01→7A01); ৮→৯ এ বিভাগ অনুযায়ী অক্ষর ও ক্রমিক সিরিয়াল; সংঘর্ষ হলে পরের ফাঁকা সিরিয়াল
+function planPromo(P,idxs){
+ const taken=new Set(P.exist),maxS={},out={};
+ P.exist.forEach(r=>{const m=parseRoll(P.nk,r);if(m)maxS[m.pre]=Math.max(maxS[m.pre]||0,m.n)});
+ const todo=[];
+ idxs.forEach(i=>{const x=P.l[i],old=String(x.roll).trim().toUpperCase(),m=parseRoll(P.k,old);
+  if(P.k===8){if(!x.g)return out[i]={i,err:'বিভাগ বেছে নিন'};todo.push({i,old,pre:P.nk+GLET[x.g],n:null});return}
+  if(!m)return out[i]={i,err:'রোলের ধরন অচেনা — হাতে এডিট করুন'};
+  todo.push({i,old,pre:P.nk+m.L,n:m.n})});
+ todo.forEach(t=>{if(t.n==null)return;const r=t.pre+pad2(t.n);if(!taken.has(r)){taken.add(r);maxS[t.pre]=Math.max(maxS[t.pre]||0,t.n);out[t.i]={i:t.i,old:t.old,roll:r,re:false};t.done=1}});
+ todo.forEach(t=>{if(t.done)return;let n=(maxS[t.pre]||0)+1,r=t.pre+pad2(n);while(taken.has(r)){n++;r=t.pre+pad2(n)}
+  taken.add(r);maxS[t.pre]=n;out[t.i]={i:t.i,old:t.old,roll:r,re:t.n!=null}});
+ return idxs.map(i=>out[i])}
+async function loadPromo(){const k=+$('pClass').value,nk=k+1;
+ $('promoArea').innerHTML='<div class="loader">লোড হচ্ছে...</div>';msg('promoMsg','');
+ try{
+  const [f,st,ms,tg]=await Promise.all([loadFulls(k,'Annual'),getDocs(query(collection(db,'students'),where('klass','==',k))),marksQ(k,'Annual'),getDocs(query(collection(db,'students'),where('klass','==',nk)))]);
+  const res={};ms.forEach(d=>{const x=d.data();res[String(x.roll).trim().toUpperCase()]=compute(k,x.v||{},f,x.roll)});
+  const l=[];st.forEach(d=>{const x={...d.data(),_id:d.id},r=res[String(x.roll).trim().toUpperCase()];x.r=r?{passed:r.passed,gpa:r.gpa,letter:r.letter}:null;x.chk=!!(r&&r.passed);x.g='';l.push(x)});
+  l.sort((a,b)=>String(a.roll).localeCompare(String(b.roll),undefined,{numeric:true}));
+  const exist=new Set();tg.forEach(d=>exist.add(String(d.data().roll).trim().toUpperCase()));
+  PROMO={k,nk,l,exist,gAll:''};renderPromo()
+ }catch(e){$('promoArea').innerHTML='';msg('promoMsg',e.message,'err')}}
+const grpOpts=v=>'<option value="">— বেছে নিন —</option>'+GOPT.map(g=>`<option value="${g[0]}"${v===g[0]?' selected':''}>${g[1]}</option>`).join('');
+function renderPromo(){const P=PROMO,l=P.l;
+ if(!l.length){$('promoArea').innerHTML='<p class="muted">এই শ্রেণিতে কোনো শিক্ষার্থী নেই।</p>';return}
+ const np=l.filter(x=>x.r&&x.r.passed).length,nf=l.filter(x=>x.r&&!x.r.passed).length,nn=l.filter(x=>!x.r).length;
+ let h=`<p class="muted">মোট ${l.length} জন — বার্ষিক পরীক্ষায় উত্তীর্ণ <b>${np}</b>, অনুত্তীর্ণ <b>${nf}</b>, ফল নেই <b>${nn}</b>। প্রমোশন: ${BNC[P.k]} → ${BNC[P.nk]} শ্রেণি</p><div class="row no-print" style="margin-bottom:10px">`;
+ if(P.k===8)h+=`<div><label>৯ম শ্রেণির বিভাগ — সবার জন্য একসাথে</label><select onchange="onPromoGrpAll(this.value)">${grpOpts(P.gAll)}</select></div>`;
+ h+='<div style="display:flex;align-items:flex-end"><button class="btn" onclick="promoteSelected()">🎓 টিক করা সবাইকে প্রমোশন দিন</button></div></div>';
+ h+=`<div class="scroll"><table><thead><tr><th><input type="checkbox" checked onchange="togglePromoAll(this.checked)" title="উত্তীর্ণ সবাই"></th><th>রোল</th><th class="name">নাম</th><th>বার্ষিক ফল</th>${P.k===8?'<th>৯ম-এর বিভাগ</th>':''}<th>নতুন রোল</th><th>একক প্রমোশন</th></tr></thead><tbody>`+
+  l.map((x,i)=>{const ok=x.r&&x.r.passed,rs=x.r?(ok?`<span class="pill pass">উত্তীর্ণ</span> <span class="muted">GPA ${x.r.gpa.toFixed(2)} (${x.r.letter})</span>`:'<span class="pill fail">অনুত্তীর্ণ</span>'):'<span class="muted">ফল নেই</span>';
+   return `<tr${ok?'':' style="background:#fafafa"'}><td><input type="checkbox" ${x.chk?'checked':''} ${ok?'':'disabled'} onchange="onPromoChk(${i},this.checked)"></td><td>${esc(x.roll)}</td><td class="name">${esc(x.name)}</td><td>${rs}</td>${P.k===8?`<td><select onchange="onPromoGrp(${i},this.value)">${grpOpts(x.g)}</select></td>`:''}<td><b id="pv${i}">—</b></td><td><button class="btn ghost sm" onclick="promoteOne(${i})">🎓 প্রমোশন</button></td></tr>`}).join('')+'</tbody></table></div>';
+ $('promoArea').innerHTML=h;updatePreview()}
+function updatePreview(){const P=PROMO;if(!P)return;const pl=planPromo(P,P.l.map((x,i)=>x.chk?i:-1).filter(i=>i>=0)),m={};pl.forEach(p=>m[p.i]=p);
+ P.l.forEach((x,i)=>{const e=$('pv'+i);if(!e)return;const p=m[i];e.textContent=p?(p.err||p.roll):'—';e.style.color=p&&p.err?'#dc2626':''})}
+function togglePromoAll(v){PROMO.l.forEach(x=>{if(x.r&&x.r.passed)x.chk=v});renderPromo()}
+function onPromoChk(i,v){PROMO.l[i].chk=v;updatePreview()}
+function onPromoGrp(i,v){PROMO.l[i].g=v;updatePreview()}
+function onPromoGrpAll(v){PROMO.gAll=v;PROMO.l.forEach(x=>x.g=v);renderPromo()}
+async function promoteSelected(){const P=PROMO;if(!P)return;const idx=P.l.map((x,i)=>x.chk?i:-1).filter(i=>i>=0);
+ if(!idx.length)return msg('promoMsg','কাউকে টিক দেওয়া হয়নি।','err');return doPromote(idx,false)}
+function promoteOne(i){return doPromote([i],true)}
+async function doPromote(idxs,single){
+ const P=PROMO;if(!P)return;const plan=planPromo(P,idxs);
+ const bad=plan.filter(p=>p.err),good=plan.filter(p=>!p.err);
+ if(!good.length)return msg('promoMsg',bad.length?bad[0].err+(bad.length>1?' (আরও '+(bad.length-1)+' জনের)':''):'কাউকে নির্বাচন করা হয়নি।','err');
+ let q;
+ if(single){const x=P.l[good[0].i],ok=x.r&&x.r.passed;
+  q=`"${x.name}" (রোল ${good[0].old}) কে ${BNC[P.nk]} শ্রেণিতে প্রমোশন দেবেন?\nনতুন রোল: ${good[0].roll}`+(ok?'':'\n\n⚠️ এই শিক্ষার্থী বার্ষিক পরীক্ষায় '+(x.r?'অনুত্তীর্ণ':'ফল নেই')+'। তবুও প্রমোশন দেবেন?')}
+ else q=`${good.length} জন শিক্ষার্থীকে ${BNC[P.k]} থেকে ${BNC[P.nk]} শ্রেণিতে প্রমোশন দেবেন?`+(bad.length?`\n(${bad.length} জন বাদ থাকবে — বিভাগ বাছা হয়নি)`:'')+'\n\nএরা পুরনো শ্রেণির তালিকা থেকে নতুন শ্রেণিতে সরে যাবে।';
+ if(!confirm(q))return;
+ msg('promoMsg','প্রমোশন হচ্ছে...','ok');
+ try{const ops=[];
+  good.forEach(p=>{const x=P.l[p.i];ops.push([doc(db,'students',sid(P.nk,p.roll)),{roll:p.roll,name:x.name,klass:P.nk,section:x.section||'',prev:{klass:P.k,roll:p.old},promotedAt:Date.now()}]);ops.push([doc(db,'students',x._id)])});
+  for(let i=0;i<ops.length;i+=400){const b=writeBatch(db);ops.slice(i,i+400).forEach(o=>o[1]?b.set(o[0],o[1]):b.delete(o[0]));await b.commit()}
+  const re=good.filter(p=>p.re).length,nk=P.nk;await loadPromo();
+  msg('promoMsg',`${good.length} জনকে ${BNC[nk]} শ্রেণিতে প্রমোশন দেওয়া হয়েছে।`+(bad.length?` বাদ: ${bad.length} জন (${bad[0].err})।`:'')+(re?` ${re} জনের রোল সংঘর্ষ হওয়ায় নতুন সিরিয়াল দেওয়া হয়েছে।`:''),'ok')
+ }catch(e){msg('promoMsg','প্রমোশন ব্যর্থ: '+e.message,'err')}}
 
 /* ===== নবম শ্রেণির মার্কশিট (PDF-স্টাইল ট্রান্সক্রিপ্ট) ===== */
 const TRANSCRIPT_CLASSES=[9,10];         // নবম ও দশম — দুই শ্রেণির মার্কশিট একই PDF-স্টাইল
@@ -426,9 +502,38 @@ function openSheet(k,e,roll){$('rClass').value=k;$('rExam').value=e;$('rRoll').v
 /* ===== শিক্ষার্থী + এক্সেল আপলোড ===== */
 const sid=(k,r)=>k+'_'+String(r).trim().toUpperCase();
 async function loadStudents(){const k=+$('sClass').value;$('studentsArea').innerHTML='<div class="loader">লোড হচ্ছে...</div>';
- try{const s=await getDocs(query(collection(db,'students'),where('klass','==',k))),l=[];s.forEach(d=>l.push(d.data()));l.sort((a,b)=>String(a.roll).localeCompare(String(b.roll),undefined,{numeric:true}));
-  $('studentsArea').innerHTML=l.length?`<p class="muted">মোট ${l.length} জন</p><div class="scroll"><table><thead><tr><th>রোল</th><th class="name">নাম</th><th>শ্রেণি</th><th>সেকশন</th></tr></thead><tbody>`+l.map(x=>`<tr><td>${esc(x.roll)}</td><td class="name">${esc(x.name)}</td><td>${x.klass}</td><td>${esc(x.section)}</td></tr>`).join('')+'</tbody></table></div>':'<p class="muted">কোনো শিক্ষার্থী নেই।</p>'
+ try{const s=await getDocs(query(collection(db,'students'),where('klass','==',k))),l=[];s.forEach(d=>l.push({...d.data(),_id:d.id}));l.sort((a,b)=>String(a.roll).localeCompare(String(b.roll),undefined,{numeric:true}));SLIST=l;closeStudentEdit();
+  $('studentsArea').innerHTML=l.length?`<p class="muted">মোট ${l.length} জন</p><div class="scroll"><table><thead><tr><th>রোল</th><th class="name">নাম</th><th>শ্রেণি</th><th>সেকশন</th><th class="no-print">অ্যাকশন</th></tr></thead><tbody>`+l.map((x,i)=>`<tr><td>${esc(x.roll)}</td><td class="name">${esc(x.name)}</td><td>${x.klass}</td><td>${esc(x.section)}</td><td class="no-print" style="white-space:nowrap"><button class="btn ghost sm" title="এডিট" onclick="openStudentEdit(${i})">✏️</button> <button class="btn ghost sm" title="ডিলিট" style="color:#dc2626;border-color:#dc2626" onclick="deleteStudent(${i})">🗑️</button></td></tr>`).join('')+'</tbody></table></div>':'<p class="muted">কোনো শিক্ষার্থী নেই।</p>'
  }catch(e){$('studentsArea').innerHTML='';msg('studentsMsg',e.message,'err')}}
+let SLIST=[],EDIT_ST=null;
+function openStudentEdit(i){const x=SLIST[i];if(!x)return;EDIT_ST=i;
+ $('eRoll').value=x.roll;$('eName').value=x.name;$('eSec').value=x.section||'';$('stEditInfo').textContent='(শ্রেণি '+x.klass+')';
+ $('stEditForm').classList.remove('hidden');$('stEditForm').scrollIntoView({behavior:'smooth',block:'center'});$('eName').focus()}
+function closeStudentEdit(){EDIT_ST=null;const f=$('stEditForm');if(f)f.classList.add('hidden')}
+// সংরক্ষণ: নাম/রোল মার্কশিটে নম্বরের ডকুমেন্ট (marks) থেকে আসে, তাই সেগুলোও একসাথে আপডেট হয়; রোল বদলালে নম্বর নতুন রোলে সরে যায়
+async function saveStudentEdit(){
+ if(EDIT_ST==null)return;const x=SLIST[EDIT_ST],k=+x.klass,old=String(x.roll).trim().toUpperCase();
+ const roll=$('eRoll').value.trim().toUpperCase(),name=$('eName').value.trim(),section=$('eSec').value.trim();
+ if(!roll||!name)return msg('studentsMsg','রোল ও নাম দিন।','err');
+ try{
+  const moved=roll!==old,newId=moved?sid(k,roll):x._id;
+  if(moved&&(await getDoc(doc(db,'students',newId))).exists())return msg('studentsMsg','এই রোলে আগে থেকেই আরেকজন শিক্ষার্থী আছে।','err');
+  const b=writeBatch(db);
+  if(moved)b.delete(doc(db,'students',x._id));
+  b.set(doc(db,'students',newId),{roll,name,klass:k,section});
+  for(const z of EXAMS){const od=doc(db,'marks',k+'_'+z.key+'_'+old),sn=await getDoc(od);
+   if(!sn.exists())continue;
+   if(moved){b.delete(od);b.set(doc(db,'marks',k+'_'+z.key+'_'+roll),{...sn.data(),roll,name})}
+   else b.set(od,{name},{merge:true})}
+  await b.commit();closeStudentEdit();msg('studentsMsg','তথ্য আপডেট হয়েছে।','ok');loadStudents()
+ }catch(e){msg('studentsMsg','আপডেট ব্যর্থ: '+e.message,'err')}}
+async function deleteStudent(i){const x=SLIST[i];if(!x)return;
+ if(!confirm(`"${x.name}" (রোল ${x.roll}, শ্রেণি ${x.klass}) কে মুছে ফেলবেন?\n\nএই শিক্ষার্থীর সব পরীক্ষার নম্বরও মুছে যাবে। এটা আর ফেরানো যাবে না।`))return;
+ try{const k=+x.klass,r=String(x.roll).trim().toUpperCase(),b=writeBatch(db);
+  b.delete(doc(db,'students',x._id));EXAMS.forEach(z=>b.delete(doc(db,'marks',k+'_'+z.key+'_'+r)));await b.commit();
+  for(const z of EXAMS)await updateStats(k,z.key);   // সর্বোচ্চ নম্বর নতুন করে হিসাব
+  msg('studentsMsg','শিক্ষার্থী মুছে ফেলা হয়েছে।','ok');loadStudents()
+ }catch(e){msg('studentsMsg','ডিলিট ব্যর্থ: '+e.message,'err')}}
 async function addStudent(){const k=+$('sClass').value,roll=$('stRoll').value.trim().toUpperCase(),name=$('stName').value.trim();
  if(!roll||!name)return msg('studentsMsg','রোল ও নাম দিন।','err');
  await setDoc(doc(db,'students',sid(k,roll)),{roll,name,klass:k,section:$('stSec').value.trim()});$('stRoll').value=$('stName').value=$('stSec').value='';msg('studentsMsg','যোগ হয়েছে।','ok');loadStudents()}
@@ -498,5 +603,5 @@ async function uploadTeachers(){const f=$('tFile').files[0];if(!f)return msg('te
 function downloadTeacherTemplate(){const ws=XLSX.utils.aoa_to_sheet([['Name','Class','Subject','Username','Password'],['মো: মায়েন উদ্দিন','9,10','গণিত','mayen','mayen123'],['শাহ আলম','6','গণিত','shahalam','shah123']]);
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Teachers');XLSX.writeFile(wb,'teachers_template.xlsx')}
 
-Object.assign(window,{savePubDate,clearPubDate,doLogin,logout,showScreen,loadGrid,saveGrid,loadResult,lookupPublic,loadBulk,loadMerit,onMeClass,openSheet,loadStudents,addStudent,uploadStudents,downloadTemplate,loadFull,saveFull,openTeacherForm,closeTeacherForm,saveTeacherForm,deleteTeacher,uploadTeachers,downloadTeacherTemplate,uploadSig,clearSig});
+Object.assign(window,{loadPromo,promoteSelected,promoteOne,togglePromoAll,onPromoChk,onPromoGrp,onPromoGrpAll,openStudentEdit,closeStudentEdit,saveStudentEdit,deleteStudent,savePubDate,clearPubDate,doLogin,logout,showScreen,loadGrid,saveGrid,loadResult,lookupPublic,loadBulk,loadMerit,onMeClass,openSheet,loadStudents,addStudent,uploadStudents,downloadTemplate,loadFull,saveFull,openTeacherForm,closeTeacherForm,saveTeacherForm,deleteTeacher,uploadTeachers,downloadTeacherTemplate,uploadSig,clearSig});
 </script></body></html>
