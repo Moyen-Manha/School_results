@@ -122,7 +122,12 @@ input.mark:disabled{background:#e5e7eb}
 <div id="tabMarks" class="tabpane card">
 <div class="row no-print"><div><label>শ্রেণি</label><select id="mClass"></select></div><div><label>পরীক্ষা</label><select id="mExam"></select></div>
 <div style="display:flex;align-items:flex-end"><button class="btn" onclick="loadGrid()">লোড করুন</button></div></div>
-<div id="marksMsg" class="msg"></div><div id="gridArea"></div></div>
+<div class="row no-print" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)">
+<div style="flex:0 0 auto;display:flex;align-items:flex-end"><button class="btn ghost" onclick="downloadMarksTemplate()">📥 নমুনা এক্সেল ডাউনলোড</button></div>
+<div><label>নম্বর ভরা এক্সেল ফাইল</label><input type="file" id="mkFile" accept=".xlsx,.xls,.csv"></div>
+<div style="flex:0 0 auto;display:flex;align-items:flex-end"><button class="btn" id="mkUpBtn" onclick="uploadMarksXlsx()">📤 এক্সেল থেকে নম্বর আপলোড</button></div></div>
+<p class="muted no-print">উপরে নির্বাচিত শ্রেণি ও পরীক্ষার জন্য নমুনা ফাইলে সব শিক্ষার্থীর রোল ও নাম থাকবে। নম্বর বসিয়ে আপলোড করুন। তালিকায় নেই এমন রোল (নতুন শিক্ষার্থী) বাতিল হবে।</p>
+<div id="marksMsg" class="msg"></div><div id="mkReport"></div><div id="gridArea"></div></div>
 
 <div id="tabResult" class="tabpane card hidden">
 <div class="row no-print"><div><label>শ্রেণি</label><select id="rClass"></select></div><div><label>পরীক্ষা</label><select id="rExam"></select></div>
@@ -194,7 +199,7 @@ input.mark:disabled{background:#e5e7eb}
 <div id="teacherMsg" class="msg"></div><div id="teacherList" style="margin-top:10px"></div></div>
 </div></div>
 
-<footer class="main-footer no-print">© 2026 হেসাখাল বাজার হাই-স্কুল। সর্বস্বত্ব সংরক্ষিত। | Powered by ManHaIT | সংস্করণ v3.7 (শ্রেণিভিত্তিক পূর্ণ ফলাফল PDF)</footer>
+<footer class="main-footer no-print">© 2026 হেসাখাল বাজার হাই-স্কুল। সর্বস্বত্ব সংরক্ষিত। | Powered by ManHaIT | সংস্করণ v3.8</footer>
 
 <script type="module">
 import {firebaseConfig} from './firebase-config.js';
@@ -315,16 +320,22 @@ function selectTab(id,el){if(id==='tabSetup'){loadTeachers();renderSigs()}docume
 
 /* ===== নম্বর এন্ট্রি (পূর্ণমানের বেশি হলে লাল + অ্যালার্ট) ===== */
 let GRID=null;
+// শিক্ষকের বিষয়ের কলাম + প্রযোজ্য শিক্ষার্থী (৯-১০-এ বিভাগ অনুযায়ী) — গ্রিড, নমুনা এক্সেল ও আপলোড সবখানে একই
+async function entryData(k,e){
+ const sf=isAdmin()?'ALL':(USER.subject||'ALL');
+ const [fulls,st,ms]=await Promise.all([loadFulls(k,e),getDocs(query(collection(db,'students'),where('klass','==',k))),marksQ(k,e)]);
+ const mk={};ms.forEach(d=>mk[d.data().roll]=d.data().v||{});
+ let cs=cols(k).cols;if(sf!=='ALL')cs=cs.filter(c=>nz(c.entry)===nz(sf)||(k>=9&&nz(c.subj)===nz(sf)));
+ const al=(k>=9&&sf!=='ALL')?allowed(sf):[];
+ const all=[];st.forEach(d=>all.push(d.data()));
+ const allRolls=new Set(all.map(r=>String(r.roll).trim().toUpperCase()));
+ const rows=all.filter(r=>!(al.length&&!al.includes(grpRoll(r.roll)))).sort((a,b)=>String(a.roll).localeCompare(String(b.roll),undefined,{numeric:true}));
+ return{k,e,sf,cs,rows,mk,fulls,allRolls}}
 async function loadGrid(){
- const k=+$('mClass').value,e=$('mExam').value,sf=isAdmin()?'ALL':(USER.subject||'ALL');
+ const k=+$('mClass').value,e=$('mExam').value;
  $('gridArea').innerHTML='<div class="loader">লোড হচ্ছে...</div>';msg('marksMsg','');
  try{
-  const [fulls,st,ms]=await Promise.all([loadFulls(k,e),getDocs(query(collection(db,'students'),where('klass','==',k))),marksQ(k,e)]);
-  const mk={};ms.forEach(d=>mk[d.data().roll]=d.data().v||{});
-  let cs=cols(k).cols;if(sf!=='ALL')cs=cs.filter(c=>nz(c.entry)===nz(sf)||(k>=9&&nz(c.subj)===nz(sf)));
-  const al=(k>=9&&sf!=='ALL')?allowed(sf):[];
-  let rows=[];st.forEach(d=>rows.push(d.data()));
-  rows=rows.filter(r=>!(al.length&&!al.includes(grpRoll(r.roll)))).sort((a,b)=>String(a.roll).localeCompare(String(b.roll),undefined,{numeric:true}));
+  const {cs,rows,mk,fulls}=await entryData(k,e);
   GRID={k,e,cs,rows,mk,fulls};
   if(!cs.length)return $('gridArea').innerHTML='<p class="muted">এই বিষয়ের কোনো কলাম পাওয়া যায়নি।</p>';
   if(!rows.length)return $('gridArea').innerHTML='<p class="muted">কোনো শিক্ষার্থী নেই। আগে শিক্ষার্থী আপলোড করুন।</p>';
@@ -498,6 +509,79 @@ async function doPromote(idxs,single){
   const re=good.filter(p=>p.re).length,nk=P.nk;await loadPromo();
   msg('promoMsg',`${good.length} জনকে ${BNC[nk]} শ্রেণিতে প্রমোশন দেওয়া হয়েছে।`+(bad.length?` বাদ: ${bad.length} জন (${bad[0].err})।`:'')+(re?` ${re} জনের রোল সংঘর্ষ হওয়ায় নতুন সিরিয়াল দেওয়া হয়েছে।`:''),'ok')
  }catch(e){msg('promoMsg','প্রমোশন ব্যর্থ: '+e.message,'err')}}
+
+/* ===== এক্সেল থেকে বাল্ক নম্বর আপলোড (বিষয়-শিক্ষক) ===== */
+const BNDIG={'০':'0','১':'1','২':'2','৩':'3','৪':'4','৫':'5','৬':'6','৭':'7','৮':'8','৯':'9'};
+const toNum=v=>{if(typeof v==='number')return v;const t=String(v).trim().replace(/[০-৯]/g,c=>BNDIG[c]).replace(',','.');return /^\d+(\.\d+)?$/.test(t)?+t:NaN};
+// নমুনা শিটের ডেটা: হেডার + পূর্ণমান সারি + প্রতিটি শিক্ষার্থী (আগের নম্বর থাকলে বসানো, ফাঁকা = অপরিবর্তিত)
+function marksTemplateAoa(d){
+ const aoa=[['Roll','Name',...d.cs.map(c=>c.label)],['পূর্ণমান','',...d.cs.map(c=>d.fulls[c.id])]];
+ d.rows.forEach(r=>{const g=d.k>=9?grpRoll(r.roll):'';
+  aoa.push([r.roll,r.name,...d.cs.map(c=>{const a=d.k>=9?allowed(c.subj):[];if(a.length&&!a.includes(g))return'';const v=(d.mk[r.roll]||{})[c.id];return v===undefined||v===null?'':v})])});
+ return aoa}
+// আপলোড-পরিকল্পনা (কিছু লেখে না): কোন সারি সংরক্ষিত হবে, কোনটি বাতিল ও কেন
+function planMarksUpload(d,aoa){
+ const out={ops:[],rej:[],ignoredCols:[],off:0,same:0};
+ const isRoll=c=>/^(roll|রোল)$/i.test(String(c).trim());
+ let hi=-1;for(let i=0;i<Math.min(aoa.length,6);i++)if((aoa[i]||[]).some(isRoll)){hi=i;break}
+ if(hi<0)throw new Error('হেডার সারিতে "Roll" কলাম পাওয়া যায়নি — নমুনা এক্সেল ডাউনলোড করে সেটাই ব্যবহার করুন।');
+ const head=aoa[hi].map(c=>String(c).trim()),ri=head.findIndex(isRoll),map=[];
+ head.forEach((h,j)=>{if(j===ri||!h||/^(name|নাম)$/i.test(h))return;const c=d.cs.find(c=>nz(c.label)===nz(h));if(c)map.push({j,c});else out.ignoredCols.push(h)});
+ if(!map.length)throw new Error('ফাইলে এই বিষয়ের নম্বরের কোনো কলাম পাওয়া যায়নি — নমুনা ফাইলের হেডার বদলাবেন না।');
+ const byRoll=new Map(d.rows.map(r=>[String(r.roll).trim().toUpperCase(),r])),seen=new Set();
+ for(let i=hi+1;i<aoa.length;i++){const row=aoa[i]||[],raw=String(row[ri]==null?'':row[ri]).trim();
+  if(!raw||/^(পূর্ণমান|full\s*marks?)$/i.test(raw))continue;
+  const roll=raw.toUpperCase();
+  if(seen.has(roll)){out.rej.push({roll,reason:'ফাইলে একই রোল একাধিকবার আছে (প্রথমটি ধরা হয়েছে)'});continue}seen.add(roll);
+  const st=byRoll.get(roll);
+  if(!st){out.rej.push({roll,reason:d.allRolls.has(roll)?'এই বিষয়ের শিক্ষার্থী নন (বিভাগ মেলে না)':'রোল শ্রেণির তালিকায় নেই — নতুন শিক্ষার্থী যোগ করা যায় না'});continue}
+  const g=d.k>=9?grpRoll(roll):'',v={};let err='';
+  for(const {j,c} of map){const x=row[j];if(x===''||x==null)continue;
+   const a=d.k>=9?allowed(c.subj):[];if(a.length&&!a.includes(g)){out.off++;continue}
+   const n=toNum(x);if(isNaN(n)){err=c.label+': "'+x+'" সংখ্যা নয়';break}
+   if(n<0||n>+d.fulls[c.id]){err=c.label+': '+n+' — পূর্ণমান '+d.fulls[c.id]+'-এর বাইরে';break}
+   v[c.id]=n}
+  if(err){out.rej.push({roll,reason:err});continue}
+  if(Object.keys(v).length)out.ops.push({roll,name:st.name,v});else out.same++}
+ return out}
+// ফাইলটি অন্য শ্রেণি/পরীক্ষার হলে আটকানো (নমুনা ফাইলের 'Info' শিটে শ্রেণি ও পরীক্ষা লেখা থাকে)
+function metaProblem(wb,k,e){const i=wb&&wb.Sheets&&wb.Sheets['Info'];if(!i)return'';const g=a=>String((i[a]||{}).v==null?'':(i[a]||{}).v).trim();
+ if(g('A1')!=='class'||g('A2')!=='exam')return'';
+ if(+g('B1')!==+k||g('B2')!==e){const ex=EXAMS.find(z=>z.key===g('B2'));return 'এই ফাইলটি শ্রেণি '+g('B1')+' / '+(ex?ex.label:g('B2'))+'-এর জন্য বানানো, কিন্তু আপনি শ্রেণি '+k+' / '+EXAMS.find(z=>z.key===e).label+' নির্বাচন করেছেন। সঠিক শ্রেণি-পরীক্ষা বেছে নিন।'}
+ return''}
+async function downloadMarksTemplate(){const k=+$('mClass').value,e=$('mExam').value;msg('marksMsg','');
+ try{const d=await entryData(k,e);
+  if(!d.cs.length)return msg('marksMsg','এই বিষয়ের কোনো কলাম পাওয়া যায়নি।','err');
+  if(!d.rows.length)return msg('marksMsg','এই শ্রেণিতে কোনো শিক্ষার্থী নেই। আগে শিক্ষার্থী যোগ করুন।','err');
+  const ws=XLSX.utils.aoa_to_sheet(marksTemplateAoa(d));ws['!cols']=[{wch:10},{wch:30},...d.cs.map(()=>({wch:18}))];
+  const info=XLSX.utils.aoa_to_sheet([['class',k],['exam',e],['subject',d.sf],[],['নির্দেশনা (এই শিট বদলাবেন না)'],
+   ['১. শুধু "Marks" শিটে নম্বর বসান। রোল ও নাম বদলাবেন না, হেডারও না।'],['২. নম্বর ফাঁকা রাখলে ঐ ঘরের আগের নম্বর (থাকলে) অপরিবর্তিত থাকবে।'],
+   ['৩. প্রতি কলামের পূর্ণমান ২য় সারিতে আছে। পূর্ণমানের বেশি বা ঋণাত্মক হলে ঐ শিক্ষার্থীর সারি বাদ যাবে।'],
+   ['৪. তালিকায় নেই এমন রোল (নতুন শিক্ষার্থী) আপলোডে বাতিল হবে।'],['৫. ফাইল .xlsx হিসেবে সেভ করে আপলোড করুন।']]);
+  info['!cols']=[{wch:90},{wch:16}];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Marks');XLSX.utils.book_append_sheet(wb,info,'Info');
+  XLSX.writeFile(wb,'marks_class'+k+'_'+e+'.xlsx');msg('marksMsg',d.rows.length+' জন শিক্ষার্থীর নমুনা ফাইল ডাউনলোড হয়েছে।','ok')
+ }catch(err){msg('marksMsg',err.message,'err')}}
+async function applyMarksUpload(d,aoa){
+ const plan=planMarksUpload(d,aoa);
+ if(plan.ops.length){await commit(plan.ops.map(o=>[doc(db,'marks',d.k+'_'+d.e+'_'+o.roll),{klass:d.k,exam:d.e,roll:o.roll,name:o.name,v:o.v}]));await updateStats(d.k,d.e)}
+ return plan}
+async function uploadMarksXlsx(){const f=$('mkFile').files[0],k=+$('mClass').value,e=$('mExam').value,btn=$('mkUpBtn');
+ if(!f)return msg('marksMsg','আগে নম্বর ভরা এক্সেল ফাইল বেছে নিন।','err');
+ $('mkReport').innerHTML='';btn.disabled=true;
+ try{msg('marksMsg','ফাইল পড়া হচ্ছে...','ok');
+  const wb=XLSX.read(await f.arrayBuffer()),bad=metaProblem(wb,k,e);if(bad)return msg('marksMsg',bad,'err');
+  const aoa=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
+  msg('marksMsg','সংরক্ষণ হচ্ছে...','ok');
+  const d=await entryData(k,e),plan=await applyMarksUpload(d,aoa);
+  $('mkFile').value='';await loadGrid();
+  let t=plan.ops.length+' জন শিক্ষার্থীর নম্বর সংরক্ষিত হয়েছে।';
+  if(plan.same)t+=' '+plan.same+' জনের কোনো নতুন নম্বর ছিল না।';
+  if(plan.rej.length)t+=' '+plan.rej.length+' টি সারি বাতিল হয়েছে (নিচে কারণসহ)।';
+  msg('marksMsg',t,plan.rej.length||!plan.ops.length?'err':'ok');
+  const notes=[];if(plan.ignoredCols.length)notes.push('এই কলামগুলো আপনার বিষয়ের নয়, তাই বাদ: '+plan.ignoredCols.map(esc).join(', '));if(plan.off)notes.push(plan.off+' টি ঘর প্রযোজ্য নয় (বিভাগ মেলে না), বাদ');
+  $('mkReport').innerHTML=(notes.length?'<p class="muted">'+notes.join('<br>')+'</p>':'')+(plan.rej.length?'<div class="scroll" style="max-height:260px;margin-bottom:12px"><table><thead><tr><th>রোল</th><th class="name">বাতিলের কারণ</th></tr></thead><tbody>'+plan.rej.map(r=>`<tr><td>${esc(r.roll)}</td><td class="name">${esc(r.reason)}</td></tr>`).join('')+'</tbody></table></div>':'')
+ }catch(err){msg('marksMsg','আপলোড ব্যর্থ: '+err.message,'err')}finally{btn.disabled=false}}
 
 /* ===== নবম শ্রেণির মার্কশিট (PDF-স্টাইল ট্রান্সক্রিপ্ট) ===== */
 const TRANSCRIPT_CLASSES=[9,10];         // নবম ও দশম — দুই শ্রেণির মার্কশিট একই PDF-স্টাইল
@@ -687,5 +771,5 @@ async function uploadTeachers(){const f=$('tFile').files[0];if(!f)return msg('te
 function downloadTeacherTemplate(){const ws=XLSX.utils.aoa_to_sheet([['Name','Class','Subject','Username','Password'],['মো: মায়েন উদ্দিন','9,10','গণিত','mayen','mayen123'],['শাহ আলম','6','গণিত','shahalam','shah123']]);
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Teachers');XLSX.writeFile(wb,'teachers_template.xlsx')}
 
-Object.assign(window,{showClassFull,downloadClassPdf,loadPromo,promoteSelected,promoteOne,togglePromoAll,onPromoChk,onPromoGrp,onPromoGrpAll,openStudentEdit,closeStudentEdit,saveStudentEdit,deleteStudent,savePubDate,clearPubDate,doLogin,logout,showScreen,loadGrid,saveGrid,loadResult,lookupPublic,loadBulk,loadMerit,onMeClass,openSheet,loadStudents,addStudent,uploadStudents,downloadTemplate,loadFull,saveFull,openTeacherForm,closeTeacherForm,saveTeacherForm,deleteTeacher,uploadTeachers,downloadTeacherTemplate,uploadSig,clearSig});
+Object.assign(window,{downloadMarksTemplate,uploadMarksXlsx,showClassFull,downloadClassPdf,loadPromo,promoteSelected,promoteOne,togglePromoAll,onPromoChk,onPromoGrp,onPromoGrpAll,openStudentEdit,closeStudentEdit,saveStudentEdit,deleteStudent,savePubDate,clearPubDate,doLogin,logout,showScreen,loadGrid,saveGrid,loadResult,lookupPublic,loadBulk,loadMerit,onMeClass,openSheet,loadStudents,addStudent,uploadStudents,downloadTemplate,loadFull,saveFull,openTeacherForm,closeTeacherForm,saveTeacherForm,deleteTeacher,uploadTeachers,downloadTeacherTemplate,uploadSig,clearSig});
 </script></body></html>
