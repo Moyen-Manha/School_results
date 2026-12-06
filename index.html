@@ -80,6 +80,22 @@ input.mark:disabled{background:#e5e7eb}
 .tr9 .tsig>div{width:33%;text-align:center}.tr9 .tsig .im{height:44px;display:flex;align-items:flex-end;justify-content:center}.tr9 .tsig img{max-height:42px;max-width:96px}
 .sigrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}.sigrow .sl{flex:1;min-width:220px;font-weight:600}.sigrow .sp{width:130px;height:50px;display:flex;align-items:center;justify-content:center;border:1px dashed var(--line);border-radius:6px;background:#fff}.sigrow .sp img{max-width:120px;max-height:44px}.sigrow input[type=file]{width:230px;padding:5px}
 .tr9 .tdate{display:flex;justify-content:space-between;margin-top:10px;font-style:italic;font-size:13px}
+
+/* ===== শ্রেণিভিত্তিক পূর্ণ ফলাফল (PDF/প্রিন্ট পৃষ্ঠা) ===== */
+.cs{font-family:'Segoe UI','Hind Siliguri','Noto Sans Bengali','Nirmala UI',sans-serif;color:#000;background:#fff}
+.cs .ch{display:flex;align-items:center;gap:10px;border-bottom:2px solid #0f766e;padding-bottom:4px;margin-bottom:6px;min-height:46px}
+.cs .ch img{height:42px;width:42px;object-fit:cover;border-radius:50%}
+.cs .ch .t{flex:1}.cs .ch .t b{font-size:15px;display:block;line-height:1.3}.cs .ch .t span{font-size:11.5px}
+.cs .ch .st{font-size:11px;text-align:right;line-height:1.35}
+.cs table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10.5px}
+.cs th,.cs td{border:1px solid #444;padding:2px 3px;text-align:center;line-height:1.25;background:transparent;position:static;word-break:break-word}
+.cs th{background:#e8f0ef;font-size:9.5px}.cs th small{font-weight:400;color:#334155}
+.cs td.nm{text-align:left}.cs td.fl{font-size:9px;text-align:left}
+.cs td.fx{background:#f8c9c4;color:#b91c1c;font-weight:700}.cs td.pp{color:#166534;font-weight:700}.cs td.pp,.cs td.fx{white-space:nowrap}
+.cs .ft{display:flex;justify-content:space-between;font-size:9px;color:#555;margin-top:4px}
+.cfpg{width:1060px;border:1px solid #cbd5e1;margin:0 0 12px;background:#fff}
+@page land{size:A4 landscape;margin:0}
+@media print{.cfpg{page:land;border:0!important;margin:0!important;break-after:page;page-break-after:always}.cfpg:last-child{break-after:auto;page-break-after:auto}.cs,.cs *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head><body>
 
 <div id="screenLogin"><div class="wrap"><div class="card login-box">
@@ -135,6 +151,13 @@ input.mark:disabled{background:#e5e7eb}
 <div style="margin-top:8px;display:flex;gap:8px"><button class="btn" onclick="saveStudentEdit()">সংরক্ষণ</button><button class="btn ghost" onclick="closeStudentEdit()">বাতিল</button></div></div>
 <div id="studentsMsg" class="msg"></div><div id="studentsArea"></div></div>
 
+<div id="tabFull" class="tabpane card hidden">
+<b>📄 শ্রেণিভিত্তিক পূর্ণ ফলাফল</b>
+<p class="muted">একটি শ্রেণির সকল শিক্ষার্থীর সকল বিষয়ের নম্বর একটি PDF ফাইলে — ফেল করা বিষয় লাল দাগে, সাথে মোট নম্বর, GPA, গ্রেড, ফলাফল ও ফেল করা বিষয়ের নাম। ৯ম-১০ম শ্রেণিতে বিভাগ (বিজ্ঞান/মানবিক/ব্যবসায় শিক্ষা) অনুযায়ী আলাদা আলাদা পৃষ্ঠা। যাদের কোনো নম্বর ওঠেনি তারাও তালিকায় "ফল নেই" দেখাবে।</p>
+<div class="row no-print"><div><label>শ্রেণি</label><select id="cfClass"></select></div><div><label>পরীক্ষা</label><select id="cfExam"></select></div>
+<div style="display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap"><button class="btn" id="cfPdfBtn" onclick="downloadClassPdf()">📄 PDF ডাউনলোড</button><button class="btn ghost" onclick="showClassFull()">👁️ স্ক্রিনে দেখুন</button><button class="btn ghost" onclick="window.print()">🖨️ প্রিন্ট</button></div></div>
+<div id="cfMsg" class="msg"></div><div id="cfArea" style="overflow:auto"></div></div>
+
 <div id="tabPromo" class="tabpane card hidden">
 <b>🎓 প্রমোশন — বার্ষিক/নির্বাচনী পরীক্ষায় উত্তীর্ণদের পরবর্তী শ্রেণিতে</b>
 <p class="muted">বার্ষিক পরীক্ষায় উত্তীর্ণ শিক্ষার্থীরা পরবর্তী শ্রেণিতে যাবে। যারা আর বিদ্যালয়ে নেই তাদের টিক তুলে দিন, অথবা একজন একজন করে "🎓 প্রমোশন" চাপুন। প্রমোশনের পর শিক্ষার্থী পুরনো শ্রেণির তালিকা থেকে নতুন শ্রেণিতে সরে যায়; পুরনো শ্রেণির নম্বর ও মার্কশিট আগের মতোই থাকে। রোলের শুরুর শ্রেণি-সংখ্যা বদলে যায় (যেমন 6A01 → 7A01); ৮ম→৯ম-তে বিভাগ বেছে দিতে হবে (S/A/B রোল নিজে বসবে)। দশম শ্রেণিতে প্রমোশন নেই।</p>
@@ -171,7 +194,7 @@ input.mark:disabled{background:#e5e7eb}
 <div id="teacherMsg" class="msg"></div><div id="teacherList" style="margin-top:10px"></div></div>
 </div></div>
 
-<footer class="main-footer no-print">© 2026 হেসাখাল বাজার হাই-স্কুল। সর্বস্বত্ব সংরক্ষিত। | Powered by ManHaIT | সংস্করণ v3.6 (প্রমোশন)</footer>
+<footer class="main-footer no-print">© 2026 হেসাখাল বাজার হাই-স্কুল। সর্বস্বত্ব সংরক্ষিত। | Powered by ManHaIT | সংস্করণ v3.7 (শ্রেণিভিত্তিক পূর্ণ ফলাফল PDF)</footer>
 
 <script type="module">
 import {firebaseConfig} from './firebase-config.js';
@@ -280,11 +303,11 @@ async function logout(){await signOut(auth);USER=null;$('lp').value='';showScree
 function startApp(){
  $('whoami').textContent=USER.name+(isAdmin()?' (প্রধান শিক্ষক)':' — '+USER.subject);
  const tabs=[['tabMarks','নম্বর এন্ট্রি']];
- if(isAdmin())tabs.push(['tabResult','ফলাফল'],['tabMerit','মেধা তালিকা'],['tabStudents','শিক্ষার্থী'],['tabPromo','প্রমোশন'],['tabBulk','সকল মার্কশিট প্রিন্ট'],['tabSetup','সেটআপ']);
+ if(isAdmin())tabs.push(['tabResult','ফলাফল'],['tabFull','শ্রেণিভিত্তিক পূর্ণ ফলাফল'],['tabMerit','মেধা তালিকা'],['tabStudents','শিক্ষার্থী'],['tabPromo','প্রমোশন'],['tabBulk','সকল মার্কশিট প্রিন্ট'],['tabSetup','সেটআপ']);
  const tc=$('tabs');tc.innerHTML='';
  tabs.forEach((t,i)=>{const d=document.createElement('div');d.className='tab'+(i?'':' active');d.textContent=t[1];d.onclick=()=>selectTab(t[0],d);tc.appendChild(d)});
- ['mClass','rClass','meClass','sClass','bpClass','fClass'].forEach(x=>fill(x,CLASSES));fill('pClass',CLASSES.filter(c=>c<10));
- ['mExam','rExam','meExam','bpExam','fExam'].forEach(x=>fill(x,EXAMS,'key','label'));
+ ['mClass','rClass','meClass','sClass','bpClass','fClass','cfClass'].forEach(x=>fill(x,CLASSES));fill('pClass',CLASSES.filter(c=>c<10));
+ ['mExam','rExam','meExam','bpExam','fExam','cfExam'].forEach(x=>fill(x,EXAMS,'key','label'));
  if(!isAdmin()&&USER.klass){const ks=String(USER.klass).split(/[,\s]+/).map(Number).filter(n=>CLASSES.includes(n));if(ks.length){fill('mClass',ks);['rClass','meClass'].forEach(x=>$(x).value=ks[0])}}
  onMeClass();selectTab('tabMarks',tc.children[0]);showScreen('screenApp')}
 function selectTab(id,el){if(id==='tabSetup'){loadTeachers();renderSigs()}document.querySelectorAll('.tabpane').forEach(t=>t.classList.add('hidden'));$(id).classList.remove('hidden');
@@ -349,6 +372,67 @@ async function uploadSig(key,inp){const f=inp.files[0];if(!f)return;msg('sigMsg'
  try{const d=await shrink(f);await setDoc(doc(db,'fullmarks','signatures'),{[key]:d},{merge:true});msg('sigMsg','স্বাক্ষর সংরক্ষিত হয়েছে।','ok');renderSigs()}catch(e){msg('sigMsg','আপলোড ব্যর্থ: '+e.message,'err')}}
 async function clearSig(key){if(!confirm('এই স্বাক্ষরটি মুছে ফেলবেন?'))return;
  try{await setDoc(doc(db,'fullmarks','signatures'),{[key]:''},{merge:true});msg('sigMsg','মুছে ফেলা হয়েছে।','ok');renderSigs()}catch(e){msg('sigMsg',e.message,'err')}}
+
+/* ===== শ্রেণিভিত্তিক পূর্ণ ফলাফল (সব শিক্ষার্থী × সব বিষয়, PDF) ===== */
+const CF={W:1060,H:749,PAD:10};      // A4 landscape-এর অনুপাতে পৃষ্ঠার মাপ (px)
+const SHORT={'বাংলাদেশ ও বিশ্বপরিচয়':'বিশ্বপরিচয়','তথ্য ও যোগাযোগ প্রযুক্তি':'ICT','ইসলাম ও নৈতিক শিক্ষা/হিন্ধু ধর্ম':'ধর্ম','পদার্থবিজ্ঞান':'পদার্থ','জীববিজ্ঞান':'জীব','ইতিহাস ও সভ্যতা':'ইতিহাস','পৌরনীতি ও নাগরিকত্ব':'পৌরনীতি','হিসাববিজ্ঞান':'হিসাব','ফিন্যান্স ও ব্যাংকিং':'ফিন্যান্স','ব্যবসায় উদ্যোগ':'ব্যবসায়','উচ্চতর গণিত':'উচ্চ গণিত'};
+const shortOf=n=>{const k=Object.keys(SHORT).find(x=>nz(x)===nz(n));return k?SHORT[k]:n};
+const subjOrder=(k,n)=>{if(+k>=9)return ordIdx(n);const i=S68.findIndex(s=>nz(s.name)===nz(n));return i<0?99:i};
+const loadLib=(url,has)=>has()?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src=url;s.onload=ok;s.onerror=()=>no(new Error('PDF লাইব্রেরি লোড হয়নি — ইন্টারনেট সংযোগ দেখুন'));document.head.appendChild(s)});
+async function classRows(k,e){
+ const [f,st,ms]=await Promise.all([loadFulls(k,e),getDocs(query(collection(db,'students'),where('klass','==',+k))),marksQ(k,e)]),m=new Map();
+ ms.forEach(d=>{const x=d.data(),roll=String(x.roll).trim().toUpperCase(),r=compute(k,x.v||{},f,roll);m.set(roll,{roll,name:x.name,res:r.subjects.length?r:null})});
+ st.forEach(d=>{const x=d.data(),roll=String(x.roll).trim().toUpperCase();if(!m.has(roll))m.set(roll,{roll,name:x.name,res:null})});
+ return [...m.values()]}
+// ৯-১০: বিভাগ অনুযায়ী আলাদা সেকশন (প্রতিটির নিজস্ব বিষয়-কলাম); ৬-৮: একটি সেকশন
+function makeSections(k,rows){
+ k=+k;const by={},secs=[];rows.forEach(r=>{const g=k>=9?(grpRoll(r.roll)||'?'):'all';(by[g]=by[g]||[]).push(r)});
+ (k>=9?['Science','Arts','Commerce','?']:['all']).forEach(g=>{const rs=by[g];if(!rs||!rs.length)return;
+  rs.sort((a,b)=>String(a.roll).localeCompare(String(b.roll),undefined,{numeric:true}));
+  const cm={};rs.forEach(r=>r.res&&r.res.subjects.forEach(s=>{const c=cm[s.subject]||(cm[s.subject]={name:s.subject,full:s.full,opt:false});if(s.optional)c.opt=true;if(s.full>c.full)c.full=s.full}));
+  const cols=Object.values(cm).sort((a,b)=>(a.opt-b.opt)||(subjOrder(k,a.name)-subjOrder(k,b.name)));
+  const w=rs.filter(r=>r.res),pass=w.filter(r=>r.res.passed).length;
+  secs.push({g,rows:rs,cols,title:k>=9?'শ্রেণি '+BNC[k]+' — '+(grpBn[g]||'অন্যান্য')+' বিভাগ':'শ্রেণি '+BNC[k],stats:{n:w.length,pass,fail:w.length-pass,none:rs.length-w.length}})});
+ return secs}
+function paginate(heights,avail){const pages=[];let cur=[],h=0;heights.forEach((x,i)=>{if(cur.length&&h+x>avail){pages.push(cur);cur=[];h=0}cur.push(i);h+=x});if(cur.length)pages.push(cur);return pages}
+// idx = এই পৃষ্ঠায় সেকশনের কোন কোন সারি; measuring=true হলে উচ্চতা স্বয়ংক্রিয় (মাপার জন্য)
+function csPage(sec,idx,pg,total,ex,yr,measuring){
+ const n=sec.cols.length,fixed=26+50+40+36+36+62+92,sw=Math.max(34,Math.min(66,Math.floor((CF.W-2*CF.PAD-fixed-110)/Math.max(n,1)))),nw=CF.W-2*CF.PAD-fixed-sw*n;
+ const cg=`<colgroup><col style="width:26px"><col style="width:50px"><col style="width:${nw}px">${sec.cols.map(()=>`<col style="width:${sw}px">`).join('')}<col style="width:40px"><col style="width:36px"><col style="width:36px"><col style="width:62px"><col style="width:92px"></colgroup>`;
+ const th=`<thead><tr><th>নং</th><th>রোল</th><th>নাম</th>${sec.cols.map(c=>`<th>${esc(c.name)}${c.opt?' (৪র্থ)':''}<br><small>পূর্ণ ${c.full}</small></th>`).join('')}<th>মোট</th><th>GPA</th><th>গ্রেড</th><th>ফলাফল</th><th>ফেল বিষয়</th></tr></thead>`;
+ const body=idx.map(i=>{const r=sec.rows[i],R=r.res;
+  let t=`<tr class="r"><td>${i+1}</td><td>${esc(r.roll)}</td><td class="nm">${esc(r.name)}</td>`;
+  t+=sec.cols.map(c=>{const s=R&&R.subjects.find(x=>x.subject===c.name);return s?`<td${s.failed?' class="fx"':''}>${s.obtained}</td>`:'<td>—</td>'}).join('');
+  t+=R?`<td><b>${R.totalObtained}</b></td><td>${R.gpa.toFixed(2)}</td><td${R.passed?'':' class="fx"'}>${R.letter}</td><td class="${R.passed?'pp':'fx'}">${R.passed?'উত্তীর্ণ':'অনুত্তীর্ণ'}</td><td class="fl">${esc(R.subjects.filter(s=>s.failed&&!s.optional).map(s=>shortOf(s.subject)).join(', '))}</td>`
+   :'<td colspan="5" style="color:#64748b">নম্বর/ফল নেই</td>';
+  return t+'</tr>'}).join('');
+ const S=sec.stats,rate=S.n?(S.pass/S.n*100).toFixed(1):'0';
+ return `<div class="pdfpage cs" style="width:${CF.W}px;${measuring?'':'height:'+CF.H+'px;overflow:hidden;'}padding:${CF.PAD}px;box-sizing:border-box;background:#fff">
+<div class="ch"><img src="${SCHOOL.logo}" alt=""><div class="t"><b>${esc(SCHOOL.name)}</b><span>শ্রেণিভিত্তিক পূর্ণ ফলাফল — ${esc(ex)} ${yr} | ${esc(sec.title)}</span></div><div class="st">মোট ${S.n} জন · উত্তীর্ণ ${S.pass} · অনুত্তীর্ণ ${S.fail}${S.none?' · ফল নেই '+S.none:''}<br>পাশের হার ${rate}%</div></div>
+<table>${cg}${th}<tbody>${body}</tbody></table>
+<div class="ft"><span>লাল দাগ = ফেল করা বিষয় &nbsp;|&nbsp; (৪র্থ) = ঐচ্ছিক বিষয় (ফেল গণনায় ধরা হয় না)</span><span>পৃষ্ঠা ${pg}/${total}</span></div></div>`}
+function measureRows(html){const box=document.createElement('div');box.style.cssText='position:absolute;left:-10000px;top:0;width:'+CF.W+'px';box.innerHTML=html;document.body.appendChild(box);
+ try{const pg=box.firstElementChild,hs=[...pg.querySelectorAll('tbody tr')].map(t=>t.getBoundingClientRect().height);return{hs,overhead:pg.getBoundingClientRect().height-hs.reduce((a,b)=>a+b,0)}}finally{box.remove()}}
+async function buildClassPages(k,e){
+ const rows=await classRows(k,e);if(!rows.length)throw new Error('এই শ্রেণিতে কোনো শিক্ষার্থী বা ফল পাওয়া যায়নি।');
+ const secs=makeSections(k,rows),ex=EXAMS.find(z=>z.key===e).label,yr=new Date().getFullYear(),plan=[];
+ secs.forEach(sec=>{const all=sec.rows.map((_,i)=>i),m=measureRows(csPage(sec,all,1,1,ex,yr,true)),avail=Math.max(60,CF.H-m.overhead-6);
+  paginate(m.hs.map(h=>Math.ceil(h)),avail).forEach(ix=>plan.push({sec,ix}))});
+ return{pages:plan.map((p,i)=>csPage(p.sec,p.ix,i+1,plan.length,ex,yr,false)),students:rows.length}}
+async function showClassFull(){const k=+$('cfClass').value,e=$('cfExam').value;$('cfArea').innerHTML='';msg('cfMsg','তৈরি হচ্ছে...','ok');
+ try{const r=await buildClassPages(k,e);$('cfArea').innerHTML=r.pages.map(p=>`<div class="cfpg">${p}</div>`).join('');
+  msg('cfMsg',r.students+' জন শিক্ষার্থী, '+r.pages.length+' পৃষ্ঠা। ফাইল নামাতে "📄 PDF ডাউনলোড" চাপুন।','ok')}catch(err){msg('cfMsg',err.message,'err')}}
+async function downloadClassPdf(){const k=+$('cfClass').value,e=$('cfExam').value,btn=$('cfPdfBtn');let box=null;btn.disabled=true;
+ try{msg('cfMsg','তথ্য লোড হচ্ছে...','ok');
+  await loadLib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',()=>window.html2canvas);
+  await loadLib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',()=>window.jspdf);
+  const {pages}=await buildClassPages(k,e),pdf=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+  box=document.createElement('div');box.style.cssText='position:absolute;left:-10000px;top:0;width:'+CF.W+'px';document.body.appendChild(box);
+  for(let i=0;i<pages.length;i++){msg('cfMsg','PDF তৈরি হচ্ছে... পৃষ্ঠা '+(i+1)+'/'+pages.length,'ok');box.innerHTML=pages[i];
+   const cv=await window.html2canvas(box.firstElementChild,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false});
+   if(i)pdf.addPage();pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',0,0,297,210)}
+  pdf.save('Class-'+k+'_'+e+'_full-result.pdf');msg('cfMsg','PDF ডাউনলোড শুরু হয়েছে ('+pages.length+' পৃষ্ঠা)।','ok')
+ }catch(err){msg('cfMsg','PDF তৈরি ব্যর্থ: '+err.message,'err')}finally{if(box)box.remove();btn.disabled=false}}
 
 /* ===== প্রমোশন: বার্ষিক পরীক্ষায় উত্তীর্ণদের পরবর্তী শ্রেণিতে ===== */
 let PROMO=null;
@@ -603,5 +687,5 @@ async function uploadTeachers(){const f=$('tFile').files[0];if(!f)return msg('te
 function downloadTeacherTemplate(){const ws=XLSX.utils.aoa_to_sheet([['Name','Class','Subject','Username','Password'],['মো: মায়েন উদ্দিন','9,10','গণিত','mayen','mayen123'],['শাহ আলম','6','গণিত','shahalam','shah123']]);
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Teachers');XLSX.writeFile(wb,'teachers_template.xlsx')}
 
-Object.assign(window,{loadPromo,promoteSelected,promoteOne,togglePromoAll,onPromoChk,onPromoGrp,onPromoGrpAll,openStudentEdit,closeStudentEdit,saveStudentEdit,deleteStudent,savePubDate,clearPubDate,doLogin,logout,showScreen,loadGrid,saveGrid,loadResult,lookupPublic,loadBulk,loadMerit,onMeClass,openSheet,loadStudents,addStudent,uploadStudents,downloadTemplate,loadFull,saveFull,openTeacherForm,closeTeacherForm,saveTeacherForm,deleteTeacher,uploadTeachers,downloadTeacherTemplate,uploadSig,clearSig});
+Object.assign(window,{showClassFull,downloadClassPdf,loadPromo,promoteSelected,promoteOne,togglePromoAll,onPromoChk,onPromoGrp,onPromoGrpAll,openStudentEdit,closeStudentEdit,saveStudentEdit,deleteStudent,savePubDate,clearPubDate,doLogin,logout,showScreen,loadGrid,saveGrid,loadResult,lookupPublic,loadBulk,loadMerit,onMeClass,openSheet,loadStudents,addStudent,uploadStudents,downloadTemplate,loadFull,saveFull,openTeacherForm,closeTeacherForm,saveTeacherForm,deleteTeacher,uploadTeachers,downloadTeacherTemplate,uploadSig,clearSig});
 </script></body></html>
