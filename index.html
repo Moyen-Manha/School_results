@@ -165,7 +165,10 @@ input.mark:disabled{background:#e5e7eb}
 
 <div id="tabPromo" class="tabpane card hidden">
 <b>🎓 প্রমোশন — বার্ষিক/নির্বাচনী পরীক্ষায় উত্তীর্ণদের পরবর্তী শ্রেণিতে</b>
-<p class="muted">বার্ষিক পরীক্ষায় উত্তীর্ণ শিক্ষার্থীরা পরবর্তী শ্রেণিতে যাবে। যারা আর বিদ্যালয়ে নেই তাদের টিক তুলে দিন, অথবা একজন একজন করে "🎓 প্রমোশন" চাপুন। প্রমোশনের পর শিক্ষার্থী পুরনো শ্রেণির তালিকা থেকে নতুন শ্রেণিতে সরে যায়; পুরনো শ্রেণির নম্বর ও মার্কশিট আগের মতোই থাকে। রোলের শুরুর শ্রেণি-সংখ্যা বদলে যায় (যেমন 6A01 → 7A01); ৮ম→৯ম-তে বিভাগ বেছে দিতে হবে (S/A/B রোল নিজে বসবে)। দশম শ্রেণিতে প্রমোশন নেই।</p>
+<p class="muted">প্রমোশন হয় বার্ষিক/নির্বাচনী পরীক্ষার <b>মেধা-ক্রম</b> অনুযায়ী: আগে উত্তীর্ণরা, তারপর বাকিরা মোট নম্বর অনুযায়ী। টিক করা শিক্ষার্থীরাই প্রমোশন পাবে — উত্তীর্ণরা আগে থেকে টিক করা থাকে; <b>অনুত্তীর্ণ বা ফল-নেই শিক্ষার্থীকেও টিক দিলে</b> প্রমোশন দেওয়া যাবে (তারা মেধা-ক্রমে উত্তীর্ণদের পরে বসবে)। যারা আর বিদ্যালয়ে নেই তাদের টিক তুলে দিন। 
+<br><b>৬ষ্ঠ→৭ম ও ৭ম→৮ম:</b> টিক করা শিক্ষার্থীদের মেধা-ক্রমের বিজোড় (১ম, ৩য়, ৫ম…) এক শাখায়, জোড় (২য়, ৪র্থ…) অন্য শাখায় যাবে; রোল প্রতি শাখায় মেধা-ক্রম অনুযায়ী বসবে (নতুন শ্রেণিতে আগে থেকে কেউ থাকলে তার পরের সিরিয়াল থেকে)। 
+<br><b>৮ম→৯ম:</b> বিভাগ বেছে দিতে হবে (রোলের S/A/B নিজে বসবে), সিরিয়াল বিভাগের ভেতরে মেধা-ক্রমে। <b>৯ম→১০ম:</b> বিভাগ ঠিক থাকে, সিরিয়াল বিভাগের ভেতরে মেধা-ক্রমে। দশম শ্রেণিতে প্রমোশন নেই। 
+<br>প্রমোশনের পর শিক্ষার্থী পুরনো শ্রেণির তালিকা থেকে নতুন শ্রেণিতে সরে যায়; পুরনো শ্রেণির নম্বর ও মার্কশিট আগের মতোই থাকে। "একক প্রমোশন"-এ শাখা ঠিক হয় তালিকায় ঐ শিক্ষার্থীর মেধা-ক্রম জোড় না বিজোড় তা দেখে।</p>
 <div class="row no-print"><div><label>বর্তমান শ্রেণি</label><select id="pClass"></select></div>
 <div style="display:flex;align-items:flex-end"><button class="btn" onclick="loadPromo()">তালিকা লোড করুন</button></div></div>
 <div id="promoMsg" class="msg"></div><div id="promoArea"></div></div>
@@ -199,7 +202,7 @@ input.mark:disabled{background:#e5e7eb}
 <div id="teacherMsg" class="msg"></div><div id="teacherList" style="margin-top:10px"></div></div>
 </div></div>
 
-<footer class="main-footer no-print">© 2026 হেসাখাল বাজার হাই-স্কুল। সর্বস্বত্ব সংরক্ষিত। | Powered by ManHaIT | সংস্করণ v3.9 (মার্কশিটে গ্রুপ বাংলায়)</footer>
+<footer class="main-footer no-print">© 2026 হেসাখাল বাজার হাই-স্কুল। সর্বস্বত্ব সংরক্ষিত। | Powered by ManHaIT | সংস্করণ v4.0 (মেধা-ক্রমে প্রমোশন)</footer>
 
 <script type="module">
 import {firebaseConfig} from './firebase-config.js';
@@ -445,69 +448,81 @@ async function downloadClassPdf(){const k=+$('cfClass').value,e=$('cfExam').valu
   pdf.save('Class-'+k+'_'+e+'_full-result.pdf');msg('cfMsg','PDF ডাউনলোড শুরু হয়েছে ('+pages.length+' পৃষ্ঠা)।','ok')
  }catch(err){msg('cfMsg','PDF তৈরি ব্যর্থ: '+err.message,'err')}finally{if(box)box.remove();btn.disabled=false}}
 
-/* ===== প্রমোশন: বার্ষিক পরীক্ষায় উত্তীর্ণদের পরবর্তী শ্রেণিতে ===== */
+/* ===== প্রমোশন: মেধা-ক্রম অনুযায়ী পরবর্তী শ্রেণিতে (৬-৮ শ্রেণিতে জোড়/বিজোড় ক্রমে দুই শাখা) ===== */
 let PROMO=null;
 const GLET={Science:'S',Arts:'A',Commerce:'B'},GOPT=[['Science','বিজ্ঞান'],['Arts','মানবিক'],['Commerce','ব্যবসায় শিক্ষা']];
 const parseRoll=(k,r)=>{r=String(r||'').trim().toUpperCase();const ks=String(k),m=r.startsWith(ks)&&r.slice(ks.length).match(/^([A-Z]*)(\d+)$/);return m?{L:m[1],n:+m[2],pre:ks+m[1]}:null};
 const pad2=n=>String(n).padStart(2,'0');
-// নতুন রোল ঠিক করা: ৬→৭, ৭→৮, ৯→১০ এ অক্ষর+সিরিয়াল ঠিক থাকে (6A01→7A01); ৮→৯ এ বিভাগ অনুযায়ী অক্ষর ও ক্রমিক সিরিয়াল; সংঘর্ষ হলে পরের ফাঁকা সিরিয়াল
-function planPromo(P,idxs){
- const taken=new Set(P.exist),maxS={},out={};
+const rollCmp=(a,b)=>String(a.roll).localeCompare(String(b.roll),undefined,{numeric:true});
+// মেধা-ক্রম: উত্তীর্ণ আগে → GPA → মোট নম্বর; তারপর অনুত্তীর্ণ (একই নিয়মে); শেষে ফল-নেই; সমান হলে পুরনো রোল অনুযায়ী
+const meritCmp=(a,b)=>{const ra=a.r,rb=b.r;if(!ra||!rb)return((ra?0:1)-(rb?0:1))||rollCmp(a,b);if(ra.passed!==rb.passed)return ra.passed?-1:1;return rb.gpa-ra.gpa||rb.t-ra.t||rollCmp(a,b)};
+// নতুন রোল ও শাখা (P.l আগে থেকেই মেধা-ক্রমে সাজানো, তাই নির্বাচিতদের ইনডেক্স ক্রমানুসারে সাজালেই মেধা-ক্রম পাওয়া যায়)
+// ৬,৭ → বিজোড় অবস্থান P.first শাখায়, জোড় অবস্থান অন্য শাখায় | ৮ → বাছা বিভাগের অক্ষর | ৯ → আগের বিভাগের অক্ষর; সিরিয়াল সবখানে প্রতি অক্ষরে ক্রমিক
+function planPromo(P,idxs,single){
+ const taken=new Set(P.exist),maxS={},out=[],ord=idxs.slice().sort((a,b)=>a-b),other=P.first==='A'?'B':'A';
  P.exist.forEach(r=>{const m=parseRoll(P.nk,r);if(m)maxS[m.pre]=Math.max(maxS[m.pre]||0,m.n)});
- const todo=[];
- idxs.forEach(i=>{const x=P.l[i],old=String(x.roll).trim().toUpperCase(),m=parseRoll(P.k,old);
-  if(P.k===8){if(!x.g)return out[i]={i,err:'বিভাগ বেছে নিন'};todo.push({i,old,pre:P.nk+GLET[x.g],n:null});return}
-  if(!m)return out[i]={i,err:'রোলের ধরন অচেনা — হাতে এডিট করুন'};
-  todo.push({i,old,pre:P.nk+m.L,n:m.n})});
- todo.forEach(t=>{if(t.n==null)return;const r=t.pre+pad2(t.n);if(!taken.has(r)){taken.add(r);maxS[t.pre]=Math.max(maxS[t.pre]||0,t.n);out[t.i]={i:t.i,old:t.old,roll:r,re:false};t.done=1}});
- todo.forEach(t=>{if(t.done)return;let n=(maxS[t.pre]||0)+1,r=t.pre+pad2(n);while(taken.has(r)){n++;r=t.pre+pad2(n)}
-  taken.add(r);maxS[t.pre]=n;out[t.i]={i:t.i,old:t.old,roll:r,re:t.n!=null}});
- return idxs.map(i=>out[i])}
+ ord.forEach((i,pos)=>{
+  const x=P.l[i],old=String(x.roll).trim().toUpperCase();let L;
+  if(P.k===8){if(!x.g){out.push({i,pos:pos+1,err:'বিভাগ বেছে নিন'});return}L=GLET[x.g]}
+  else if(P.k<8){L=((single?i:pos)%2===0)?P.first:other}
+  else{const m=parseRoll(P.k,old);if(!m){out.push({i,pos:pos+1,err:'রোলের ধরন অচেনা — হাতে এডিট করুন'});return}L=m.L}
+  const pre=String(P.nk)+L;let n=(maxS[pre]||0)+1,r=pre+pad2(n);while(taken.has(r)){n++;r=pre+pad2(n)}
+  taken.add(r);maxS[pre]=n;
+  out.push({i,pos:pos+1,old,roll:r,letter:L,section:(P.k<8&&P.secName[L])||x.section||''})});
+ return out}
 async function loadPromo(){const k=+$('pClass').value,nk=k+1;
  $('promoArea').innerHTML='<div class="loader">লোড হচ্ছে...</div>';msg('promoMsg','');
  try{
   const [f,st,ms,tg]=await Promise.all([loadFulls(k,'Annual'),getDocs(query(collection(db,'students'),where('klass','==',k))),marksQ(k,'Annual'),getDocs(query(collection(db,'students'),where('klass','==',nk)))]);
   const res={};ms.forEach(d=>{const x=d.data();res[String(x.roll).trim().toUpperCase()]=compute(k,x.v||{},f,x.roll)});
-  const l=[];st.forEach(d=>{const x={...d.data(),_id:d.id},r=res[String(x.roll).trim().toUpperCase()];x.r=r?{passed:r.passed,gpa:r.gpa,letter:r.letter}:null;x.chk=!!(r&&r.passed);x.g='';l.push(x)});
-  l.sort((a,b)=>String(a.roll).localeCompare(String(b.roll),undefined,{numeric:true}));
-  const exist=new Set();tg.forEach(d=>exist.add(String(d.data().roll).trim().toUpperCase()));
-  PROMO={k,nk,l,exist,gAll:''};renderPromo()
+  const l=[];st.forEach(d=>{const x={...d.data(),_id:d.id},r=res[String(x.roll).trim().toUpperCase()];x.r=r&&r.subjects.length?{passed:r.passed,gpa:r.gpa,letter:r.letter,t:r.totalObtained}:null;x.chk=!!(x.r&&x.r.passed);x.g='';l.push(x)});
+  l.sort(meritCmp);
+  const rc={};l.forEach(x=>{if(x.r&&x.r.passed){const g=k>=9?grpRoll(x.roll):'all';rc[g]=(rc[g]||0)+1;x.rank=rc[g]}else x.rank=null});   // মেধা তালিকার মতো: শুধু উত্তীর্ণদের র‍্যাঙ্ক (৯-১০-এ বিভাগের ভেতরে)
+  const exist=new Set(),cnt={},secName={},bump=(L,sec)=>{if(L&&sec){(cnt[L]=cnt[L]||{})[sec]=(cnt[L][sec]||0)+1}};
+  tg.forEach(d=>{const y=d.data();exist.add(String(y.roll).trim().toUpperCase());const m=parseRoll(nk,y.roll);if(m)bump(m.L,y.section)});
+  l.forEach(x=>{const m=parseRoll(k,x.roll);if(m)bump(m.L,x.section)});
+  if(k<8)Object.keys(cnt).forEach(L=>{const e=Object.entries(cnt[L]).sort((a,b)=>b[1]-a[1]),tot=e.reduce((a,b)=>a+b[1],0);if(e[0][1]/tot>=.8)secName[L]=e[0][0]});   // A→padma, B→megna এর মতো নাম রোলের অক্ষর থেকে শিখে নেয়
+  PROMO={k,nk,l,exist,gAll:'',first:'A',secName};renderPromo()
  }catch(e){$('promoArea').innerHTML='';msg('promoMsg',e.message,'err')}}
 const grpOpts=v=>'<option value="">— বেছে নিন —</option>'+GOPT.map(g=>`<option value="${g[0]}"${v===g[0]?' selected':''}>${g[1]}</option>`).join('');
 function renderPromo(){const P=PROMO,l=P.l;
  if(!l.length){$('promoArea').innerHTML='<p class="muted">এই শ্রেণিতে কোনো শিক্ষার্থী নেই।</p>';return}
  const np=l.filter(x=>x.r&&x.r.passed).length,nf=l.filter(x=>x.r&&!x.r.passed).length,nn=l.filter(x=>!x.r).length;
- let h=`<p class="muted">মোট ${l.length} জন — বার্ষিক পরীক্ষায় উত্তীর্ণ <b>${np}</b>, অনুত্তীর্ণ <b>${nf}</b>, ফল নেই <b>${nn}</b>। প্রমোশন: ${BNC[P.k]} → ${BNC[P.nk]} শ্রেণি</p><div class="row no-print" style="margin-bottom:10px">`;
+ let h=`<p class="muted">মোট ${l.length} জন (মেধা-ক্রমে সাজানো) — বার্ষিক পরীক্ষায় উত্তীর্ণ <b>${np}</b>, অনুত্তীর্ণ <b>${nf}</b>, ফল নেই <b>${nn}</b>। প্রমোশন: ${BNC[P.k]} → ${BNC[P.nk]} শ্রেণি</p><div class="row no-print" style="margin-bottom:10px">`;
+ if(P.k<8)h+=`<div><label>বিজোড় ক্রম (১ম, ৩য়, ৫ম…) কোন শাখায়</label><select onchange="onPromoSec(this.value)"><option value="A"${P.first==='A'?' selected':''}>শাখা A (জোড় ক্রম → B)</option><option value="B"${P.first==='B'?' selected':''}>শাখা B (জোড় ক্রম → A)</option></select></div>`;
  if(P.k===8)h+=`<div><label>৯ম শ্রেণির বিভাগ — সবার জন্য একসাথে</label><select onchange="onPromoGrpAll(this.value)">${grpOpts(P.gAll)}</select></div>`;
  h+='<div style="display:flex;align-items:flex-end"><button class="btn" onclick="promoteSelected()">🎓 টিক করা সবাইকে প্রমোশন দিন</button></div></div>';
- h+=`<div class="scroll"><table><thead><tr><th><input type="checkbox" checked onchange="togglePromoAll(this.checked)" title="উত্তীর্ণ সবাই"></th><th>রোল</th><th class="name">নাম</th><th>বার্ষিক ফল</th>${P.k===8?'<th>৯ম-এর বিভাগ</th>':''}<th>নতুন রোল</th><th>একক প্রমোশন</th></tr></thead><tbody>`+
-  l.map((x,i)=>{const ok=x.r&&x.r.passed,rs=x.r?(ok?`<span class="pill pass">উত্তীর্ণ</span> <span class="muted">GPA ${x.r.gpa.toFixed(2)} (${x.r.letter})</span>`:'<span class="pill fail">অনুত্তীর্ণ</span>'):'<span class="muted">ফল নেই</span>';
-   return `<tr${ok?'':' style="background:#fafafa"'}><td><input type="checkbox" ${x.chk?'checked':''} ${ok?'':'disabled'} onchange="onPromoChk(${i},this.checked)"></td><td>${esc(x.roll)}</td><td class="name">${esc(x.name)}</td><td>${rs}</td>${P.k===8?`<td><select onchange="onPromoGrp(${i},this.value)">${grpOpts(x.g)}</select></td>`:''}<td><b id="pv${i}">—</b></td><td><button class="btn ghost sm" onclick="promoteOne(${i})">🎓 প্রমোশন</button></td></tr>`}).join('')+'</tbody></table></div>';
+ h+=`<div class="scroll"><table><thead><tr><th><input type="checkbox" checked onchange="togglePromoAll(this.checked)" title="সব উত্তীর্ণ শিক্ষার্থী টিক/আনটিক"></th><th>মেধা ক্রম</th><th>রোল</th><th class="name">নাম</th><th>বার্ষিক ফল</th>${P.k===8?'<th>৯ম-এর বিভাগ</th>':''}<th>নতুন রোল</th><th>একক প্রমোশন</th></tr></thead><tbody>`+
+  l.map((x,i)=>{const ok=x.r&&x.r.passed,rs=x.r?(ok?`<span class="pill pass">উত্তীর্ণ</span> <span class="muted">GPA ${x.r.gpa.toFixed(2)} (${x.r.letter})</span>`:`<span class="pill fail">অনুত্তীর্ণ</span> <span class="muted">মোট ${x.r.t}</span>`):'<span class="muted">ফল নেই</span>';
+   return `<tr${ok?'':' style="background:#fafafa"'}><td><input type="checkbox" ${x.chk?'checked':''} onchange="onPromoChk(${i},this.checked)"></td><td>${x.rank||'—'}</td><td>${esc(x.roll)}</td><td class="name">${esc(x.name)}</td><td>${rs}</td>${P.k===8?`<td><select onchange="onPromoGrp(${i},this.value)">${grpOpts(x.g)}</select></td>`:''}<td><b id="pv${i}">—</b> <span class="muted" id="pq${i}"></span></td><td><button class="btn ghost sm" onclick="promoteOne(${i})">🎓 প্রমোশন</button></td></tr>`}).join('')+'</tbody></table></div>';
  $('promoArea').innerHTML=h;updatePreview()}
 function updatePreview(){const P=PROMO;if(!P)return;const pl=planPromo(P,P.l.map((x,i)=>x.chk?i:-1).filter(i=>i>=0)),m={};pl.forEach(p=>m[p.i]=p);
- P.l.forEach((x,i)=>{const e=$('pv'+i);if(!e)return;const p=m[i];e.textContent=p?(p.err||p.roll):'—';e.style.color=p&&p.err?'#dc2626':''})}
+ P.l.forEach((x,i)=>{const e=$('pv'+i),q=$('pq'+i);if(!e)return;const p=m[i];e.textContent=p?(p.err||p.roll):'—';e.style.color=p&&p.err?'#dc2626':'';if(q)q.textContent=p&&!p.err?'(ক্রম '+p.pos+(P.k<8?' · শাখা '+p.letter:'')+')':''})}
 function togglePromoAll(v){PROMO.l.forEach(x=>{if(x.r&&x.r.passed)x.chk=v});renderPromo()}
 function onPromoChk(i,v){PROMO.l[i].chk=v;updatePreview()}
 function onPromoGrp(i,v){PROMO.l[i].g=v;updatePreview()}
 function onPromoGrpAll(v){PROMO.gAll=v;PROMO.l.forEach(x=>x.g=v);renderPromo()}
+function onPromoSec(v){PROMO.first=v;updatePreview()}
 async function promoteSelected(){const P=PROMO;if(!P)return;const idx=P.l.map((x,i)=>x.chk?i:-1).filter(i=>i>=0);
  if(!idx.length)return msg('promoMsg','কাউকে টিক দেওয়া হয়নি।','err');return doPromote(idx,false)}
 function promoteOne(i){return doPromote([i],true)}
 async function doPromote(idxs,single){
- const P=PROMO;if(!P)return;const plan=planPromo(P,idxs);
+ const P=PROMO;if(!P)return;const plan=planPromo(P,idxs,single);
  const bad=plan.filter(p=>p.err),good=plan.filter(p=>!p.err);
  if(!good.length)return msg('promoMsg',bad.length?bad[0].err+(bad.length>1?' (আরও '+(bad.length-1)+' জনের)':''):'কাউকে নির্বাচন করা হয়নি।','err');
+ const notPass=good.filter(p=>!(P.l[p.i].r&&P.l[p.i].r.passed)),other=P.first==='A'?'B':'A';
  let q;
- if(single){const x=P.l[good[0].i],ok=x.r&&x.r.passed;
-  q=`"${x.name}" (রোল ${good[0].old}) কে ${BNC[P.nk]} শ্রেণিতে প্রমোশন দেবেন?\nনতুন রোল: ${good[0].roll}`+(ok?'':'\n\n⚠️ এই শিক্ষার্থী বার্ষিক পরীক্ষায় '+(x.r?'অনুত্তীর্ণ':'ফল নেই')+'। তবুও প্রমোশন দেবেন?')}
- else q=`${good.length} জন শিক্ষার্থীকে ${BNC[P.k]} থেকে ${BNC[P.nk]} শ্রেণিতে প্রমোশন দেবেন?`+(bad.length?`\n(${bad.length} জন বাদ থাকবে — বিভাগ বাছা হয়নি)`:'')+'\n\nএরা পুরনো শ্রেণির তালিকা থেকে নতুন শ্রেণিতে সরে যাবে।';
+ if(single){const x=P.l[good[0].i];
+  q=`"${x.name}" (রোল ${good[0].old}) কে ${BNC[P.nk]} শ্রেণিতে প্রমোশন দেবেন?\nনতুন রোল: ${good[0].roll}`+(P.k<8?' (শাখা '+good[0].letter+')':'')+(notPass.length?'\n\n⚠️ এই শিক্ষার্থী বার্ষিক পরীক্ষায় '+(x.r?'অনুত্তীর্ণ':'ফল নেই')+'। তবুও প্রমোশন দেবেন?':'')}
+ else q=`${good.length} জন শিক্ষার্থীকে ${BNC[P.k]} থেকে ${BNC[P.nk]} শ্রেণিতে মেধা-ক্রম অনুযায়ী প্রমোশন দেবেন?`+(notPass.length?`\n(এর মধ্যে ${notPass.length} জন অনুত্তীর্ণ/ফল-নেই)`:'')+(P.k<8?`\nশাখা: বিজোড় ক্রম → ${P.first}, জোড় ক্রম → ${other}`:'')+(bad.length?`\n(${bad.length} জন বাদ থাকবে — বিভাগ বাছা হয়নি)`:'')+'\n\nএরা পুরনো শ্রেণির তালিকা থেকে নতুন শ্রেণিতে সরে যাবে।';
  if(!confirm(q))return;
  msg('promoMsg','প্রমোশন হচ্ছে...','ok');
  try{const ops=[];
-  good.forEach(p=>{const x=P.l[p.i];ops.push([doc(db,'students',sid(P.nk,p.roll)),{roll:p.roll,name:x.name,klass:P.nk,section:x.section||'',prev:{klass:P.k,roll:p.old},promotedAt:Date.now()}]);ops.push([doc(db,'students',x._id)])});
+  good.forEach(p=>{const x=P.l[p.i];ops.push([doc(db,'students',sid(P.nk,p.roll)),{roll:p.roll,name:x.name,klass:P.nk,section:p.section,prev:{klass:P.k,roll:p.old},promotedAt:Date.now()}]);ops.push([doc(db,'students',x._id)])});
   for(let i=0;i<ops.length;i+=400){const b=writeBatch(db);ops.slice(i,i+400).forEach(o=>o[1]?b.set(o[0],o[1]):b.delete(o[0]));await b.commit()}
-  const re=good.filter(p=>p.re).length,nk=P.nk;await loadPromo();
-  msg('promoMsg',`${good.length} জনকে ${BNC[nk]} শ্রেণিতে প্রমোশন দেওয়া হয়েছে।`+(bad.length?` বাদ: ${bad.length} জন (${bad[0].err})।`:'')+(re?` ${re} জনের রোল সংঘর্ষ হওয়ায় নতুন সিরিয়াল দেওয়া হয়েছে।`:''),'ok')
+  const nk=P.nk,per={};good.forEach(p=>per[p.letter]=(per[p.letter]||0)+1);const sp=P.k<8?' ('+Object.keys(per).sort().map(L=>'শাখা '+L+': '+per[L]+' জন').join(', ')+')':'';
+  await loadPromo();
+  msg('promoMsg',`${good.length} জনকে ${BNC[nk]} শ্রেণিতে প্রমোশন দেওয়া হয়েছে${sp}।`+(bad.length?` বাদ: ${bad.length} জন (${bad[0].err})।`:''),'ok')
  }catch(e){msg('promoMsg','প্রমোশন ব্যর্থ: '+e.message,'err')}}
 
 /* ===== এক্সেল থেকে বাল্ক নম্বর আপলোড (বিষয়-শিক্ষক) ===== */
@@ -771,5 +786,5 @@ async function uploadTeachers(){const f=$('tFile').files[0];if(!f)return msg('te
 function downloadTeacherTemplate(){const ws=XLSX.utils.aoa_to_sheet([['Name','Class','Subject','Username','Password'],['মো: মায়েন উদ্দিন','9,10','গণিত','mayen','mayen123'],['শাহ আলম','6','গণিত','shahalam','shah123']]);
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Teachers');XLSX.writeFile(wb,'teachers_template.xlsx')}
 
-Object.assign(window,{downloadMarksTemplate,uploadMarksXlsx,showClassFull,downloadClassPdf,loadPromo,promoteSelected,promoteOne,togglePromoAll,onPromoChk,onPromoGrp,onPromoGrpAll,openStudentEdit,closeStudentEdit,saveStudentEdit,deleteStudent,savePubDate,clearPubDate,doLogin,logout,showScreen,loadGrid,saveGrid,loadResult,lookupPublic,loadBulk,loadMerit,onMeClass,openSheet,loadStudents,addStudent,uploadStudents,downloadTemplate,loadFull,saveFull,openTeacherForm,closeTeacherForm,saveTeacherForm,deleteTeacher,uploadTeachers,downloadTeacherTemplate,uploadSig,clearSig});
+Object.assign(window,{onPromoSec,downloadMarksTemplate,uploadMarksXlsx,showClassFull,downloadClassPdf,loadPromo,promoteSelected,promoteOne,togglePromoAll,onPromoChk,onPromoGrp,onPromoGrpAll,openStudentEdit,closeStudentEdit,saveStudentEdit,deleteStudent,savePubDate,clearPubDate,doLogin,logout,showScreen,loadGrid,saveGrid,loadResult,lookupPublic,loadBulk,loadMerit,onMeClass,openSheet,loadStudents,addStudent,uploadStudents,downloadTemplate,loadFull,saveFull,openTeacherForm,closeTeacherForm,saveTeacherForm,deleteTeacher,uploadTeachers,downloadTeacherTemplate,uploadSig,clearSig});
 </script></body></html>
